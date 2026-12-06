@@ -1,0 +1,10 @@
+{
+  "serial-writeback": {
+    "title": "Serial compute and writeback",
+    "advice": "For independent tiles, try overlapping the next tile's compute with the previous tile's writeback."
+  },
+  "one-vector-add": {
+    "title": "One vector add per iteration",
+    "advice": "Keep the input at {size} elements and try a larger LMUL. Compare loop iterations and cycles per call."
+  }
+}

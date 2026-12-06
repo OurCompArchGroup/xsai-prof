@@ -1,0 +1,516 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>XSAI Profiler</title>
+<style>
+:root{font:0.9375rem system-ui,sans-serif;color:#17243b;background:#f5f7fb;line-height:1.6;--blue:#255cc1;--muted:#52627a}
+*{box-sizing:border-box}body{margin:0}header{background:#101f36;color:white;padding:28px max(24px,calc((100% - 1440px)/2))}header p{margin:6px 0;color:#bacbe3}header a{color:#c6ddff}h1{font-size:1.6875rem;margin:4px 0}h2{font-size:1.3125rem;margin:24px 0 12px}h3{font-size:1rem;margin:12px 0 6px}main{max-width:1488px;margin:auto;padding:16px 24px 48px}nav{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0;position:sticky;top:0;background:#f5f7fb;z-index:2}button,input{font:inherit;border:1px solid #c3cede;border-radius:6px;padding:8px 12px;background:white;color:inherit}button{cursor:pointer}button:hover{border-color:var(--blue)}button[aria-selected=true]{background:var(--blue);border-color:var(--blue);color:white}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #69a4f2;outline-offset:2px}input{max-width:100%;min-width:280px}.panel{display:none}.panel.active{display:block}.card,article{background:white;border:1px solid #dde4ee;border-radius:9px;padding:16px;margin:12px 0}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}.cards .card{margin:0}.value{font-size:1.6875rem;font-weight:650;line-height:1.3}.muted{color:var(--muted);font-size:0.8125rem}.notice{background:#fff7e5;border-left:4px solid #c38722;padding:12px 16px;margin:12px 0}.badge{display:inline-block;border-radius:5px;padding:2px 8px;background:#eaf0fa;margin:3px 6px 3px 0;font-size:0.8125rem}.badge.available{background:#e6f3eb;color:#1d6545}.badge.unavailable,.badge.invalid{background:#fff0dd;color:#885314}.scroll{overflow:auto;max-height:600px}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid #e2e7ef;vertical-align:top;font-size:0.875rem}th{background:#edf2f9;position:sticky;top:0;white-space:nowrap}td{overflow-wrap:anywhere}tr.selectable{cursor:pointer}tr.selectable:hover{background:#edf4ff}details{background:#fff;border:1px solid #dde4ee;border-radius:6px;padding:10px 12px;margin:12px 0}summary{cursor:pointer;font-weight:550}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:0.8125rem ui-monospace,monospace;background:#eef2f7;padding:12px;border-radius:5px}svg{background:white}.bar{cursor:pointer;fill:#3f75ca;opacity:.8}.bar.ame_memory{fill:#a8661e}.chart-row{display:grid;grid-template-columns:minmax(160px,250px) 1fr 110px;align-items:center;gap:12px;margin:9px 0}.chart-track{height:14px;background:#edf1f7;border-radius:4px;overflow:hidden}.chart-fill{background:#3f75ca;height:100%;min-width:0}.chart-fill.negative{background:#26745b}a{color:var(--blue)}.toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.toolbar input{flex:1}.source-line{display:block}.source-line.selected{background:#fff0c0}dl{display:grid;grid-template-columns:160px 1fr;gap:8px;margin:12px 0}dt{font-weight:650}dd{margin:0}section:target{scroll-margin-top:90px}@media(max-width:700px){main{padding:12px}header{padding:20px}th,td{padding:8px}.chart-row{grid-template-columns:130px 1fr 80px}dl{grid-template-columns:1fr;gap:3px}input{min-width:160px}.value{font-size:1.4375rem}}
+.card,article{min-width:0;overflow-wrap:anywhere}
+
+/* Dark workbench: orange selection, distinct event colors, visible keyboard focus. */
+:root{color:#e8edf3;background:#15181e;--blue:#ff8a3d;--muted:#aeb8c7;color-scheme:dark;font-size:100%;text-size-adjust:100%}
+header{background:#1b2028;border-bottom:1px solid #414c5c;padding:16px 24px}header p{color:#aeb8c7}header a{color:#ffad70}h1{font-size:1.375rem}main{max-width:none;padding:12px 24px 32px}nav{background:#15181e;padding:10px 0;gap:5px}
+button,input,select{background:#202630;color:#e8edf3;border:1px solid #414c5c;border-radius:4px;padding:7px 10px;font:inherit}button[aria-selected=true]{color:#171a20;background:#ff8a3d;border-color:#ff8a3d}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #ffad70;outline-offset:3px}
+.card,article,details{background:#202630;border-color:#414c5c}.notice{background:#30291f;border-color:#d6a857}.badge{background:#2b3340;color:#d7e0ec}.badge.available{background:#1d3d32;color:#a5e5c4}.badge.unavailable,.badge.invalid{background:#3e3020;color:#efc587}table{background:#202630}th{background:#2b3340}th,td{border-color:#414c5c;padding:7px 10px}tr.selectable:hover{background:#343e4d}pre{background:#15181e;color:#e8edf3}.source-line.selected{background:#533722}svg{background:#202630}svg text{fill:#cbd5e1}.chart-track{background:#343e4d}.chart-fill{background:#ff8a3d}.chart-fill.negative{background:#55bb93}.bar{fill:#72b7e8}.bar.ame_memory{fill:#e4ac63}.source-split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.source-split>div{min-width:0}.source-split pre{max-width:100%}.source-split pre{max-height:500px;overflow:auto;white-space:pre}.notice{font-size:0.8125rem}#warnings{max-height:110px;overflow:auto}@media(max-width:900px){.cute-grid,.source-split{grid-template-columns:1fr}.cute-detail{max-height:350px}main{padding:12px}.toolbar select{max-width:100%}}
+body{background:#191b1d;color:#e7e7e7;font:0.875rem/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{display:flex;align-items:center;gap:12px;background:#242628;border-color:#47494b;padding:10px 20px}
+.brand{display:inline-flex;align-items:center;gap:8px;font-weight:650;white-space:nowrap}
+.brand img{display:block;object-fit:contain;background:#57595c;border-radius:4px}
+#version{color:#b3b6ba;font-weight:400;font-size:0.75rem}
+h1{font-size:0.875rem;font-weight:500;margin:0;overflow-wrap:anywhere}
+#export-data{margin-left:auto;white-space:nowrap}
+main{padding:0 20px 32px}
+nav{background:#191b1d;gap:0;padding:0;border-bottom:1px solid #46484a;flex-wrap:nowrap;overflow-x:auto}
+nav button{border:0;border-radius:0;background:transparent;padding:11px 14px;white-space:nowrap;color:#bfc1c4}
+nav button:hover{background:#2a2c2e}
+nav button[aria-selected=true]{background:#292b2d;color:white;box-shadow:inset 0 -2px #f29754}
+nav button:focus-visible{outline-offset:-3px}
+h2{font-size:0.9375rem;font-weight:600;margin:20px 0 8px}h3{font-size:0.875rem}
+button,input,select,details,article,.cute-plot{border-radius:3px}
+details,article,table,.cute-plot,svg{background:#222426;border-color:#414345}
+th{background:#303234;color:#d4d6d8;font-weight:550}
+td,th{font-size:0.8125rem;border-color:#393b3e}.number{text-align:right}
+.scroll{border:1px solid #414345}
+.overview-columns{display:grid;grid-template-columns:minmax(0,2fr) minmax(240px,1fr);gap:18px}
+.overview-columns>div{min-width:0}
+.report-note{font-size:0.75rem;color:#b7b9bd;margin:6px 0}
+.symbol{font:0.8125rem ui-monospace,monospace;background:transparent;border:0;color:#c4dbed;padding:2px 0;text-align:left}
+.symbol:hover{text-decoration:underline}
+/* Keep measured text selectable over the proportional cell background. */
+__TABLE_CSS__
+#sol-overview th,#sol-overview td{text-align:right}
+#sol-overview:has(tbody tr:nth-child(2)) tr>:first-child{text-align:left}
+.sol-finding{margin:6px 0}.sol-inspector{border-top:1px solid var(--row-divider,#434548);padding-top:8px}
+.sol-equation{font-variant-numeric:tabular-nums}
+.measure-section{margin:10px 0;background:#222426;border:1px solid #414345;border-radius:2px;padding:0 10px}
+.measure-section>summary{margin:0 -10px;padding:5px 10px;background:#303234;font-size:0.875rem}
+.measure-section[open]>summary{border-bottom:1px solid #454749}
+.measure-section[open]{padding-bottom:8px}
+.measure-section>summary{font-weight:650;cursor:pointer}
+.metric-plot{display:grid;grid-template-columns:minmax(8em,1fr) minmax(7em,3fr) max-content;align-items:center;gap:4px 12px;margin:14px 0 8px}
+.metric-track{height:18px;background:repeating-linear-gradient(to right,#47494b 0 1px,transparent 1px 25%);border-right:1px solid #47494b;display:flex;align-items:center}
+.metric-ink{display:block;height:9px;background:#dc945c}.metric-ink.baseline{background:#79ac92}
+.metric-value{text-align:right}.metric-axis{grid-column:2;display:flex;justify-content:space-between;color:#b7b9bd;font-size:0.6875rem}
+.metric-group{grid-column:1/-1;overflow-wrap:anywhere;font-weight:600}
+@media(max-width:800px){.metric-plot{column-gap:6px;grid-template-columns:minmax(4em,1fr) minmax(5em,2fr) max-content}}
+.metric-plot.percent-plot{grid-template-columns:minmax(5em,1fr) minmax(5em,3fr);gap:0}
+.percent-plot>span{padding:3px 8px;border-bottom:1px solid #434548}.percent-plot .metric-value{border-inline-start:1px solid #525457}
+.percent-plot .metric-axis{padding:0 8px}
+.cute-detail .scroll+.scroll{margin-top:10px}
+.constraint{display:block;width:100%;text-align:left;margin:3px 0}
+tr[aria-current=true]{background:#38322c;box-shadow:inset 2px 0 #ed934e}
+#report-details{margin-top:16px}
+@media(max-width:800px){.overview-columns{grid-template-columns:minmax(0,1fr);gap:0}header{flex-wrap:wrap;padding:8px 12px}h1{order:3;width:100%}main{padding:0 10px 20px}nav button{padding:10px}}
+.actions{margin-left:auto;display:flex;gap:6px;align-items:center}.actions details{margin:0;position:relative;padding:6px 12px}.actions details>div{position:absolute;right:0;top:100%;background:#222426;border:1px solid #525455;z-index:5;min-width:145px}.actions details button{width:100%;text-align:left}.actions button[aria-pressed=true]{border-color:#e99652}textarea{width:100%;min-height:12em;background:#222426;color:inherit;padding:12px;font:inherit;border:1px solid #555}#raw input{margin:8px 0}.sort{background:transparent;border:0;padding:0;color:inherit}header{position:relative;z-index:3}
+select{max-width:100%}
+.result-context{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;border-bottom:1px solid #393b3e;padding:8px 0;font-size:0.75rem;color:#c7c9cb}.result-context>span{min-width:0;overflow-wrap:anywhere}.result-context select{padding:2px 5px}.result-context:empty{display:none}.current-key{display:inline-flex;align-items:center;gap:6px}.current-key::before{content:'';width:10px;height:10px;background:#ed934e;border:1px solid #171819}.baseline-key::before{background:#72ad8b}.result-context>span{font-variant-numeric:tabular-nums}
+thead th{text-align:left}th.number,td.number{text-align:right}th .sort{text-align:inherit}
+tbody tr:nth-child(even){background-color:#282a2c}
+#documents,.page-strip{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#documents{background:#242628;padding:3px 14px;border-bottom:1px solid #484a4c}
+#documents button{border:0;border-radius:0;padding:5px 10px;background:transparent}
+#documents button[aria-current=true]{background:#36312d;box-shadow:inset 0 -2px #ed934e}
+#document-welcome{padding:20px}iframe.report-document{border:0;width:100%;height:calc(100vh - 40px);display:block}
+[hidden]{display:none!important}.page-strip{border-bottom:1px solid #46484a}.page-strip nav{border:0;position:static}
+.page-strip .actions{position:relative;z-index:3}.actions details{padding:3px 8px;background:#292b2d}
+.page-strip .actions{gap:3px;flex-wrap:wrap}
+.page-strip .actions details{padding:0}
+.actions>button,.actions summary{box-sizing:border-box;min-height:26px;padding:3px 8px;font-size:0.8125rem}
+.actions summary{display:flex;align-items:center;cursor:pointer;position:relative;padding-right:15px;list-style:none}
+.actions summary::-webkit-details-marker{display:none}
+.actions summary::after{content:"";position:absolute;bottom:3px;right:3px;border:3px solid transparent;border-bottom:0;border-top:4px solid #aeb2b5}
+.actions details[open] summary{background:#3a3d40}
+.actions details[open] summary::after{transform:rotate(180deg)}
+.actions details>div{box-shadow:0 4px 12px #0006;min-width:max-content;padding:3px}
+.actions details>div button{display:block;border:0;border-radius:0;text-align:left}
+.actions details>div button:hover{background:#373b3d}
+.results-toolbar{display:flex;align-items:center;gap:.5rem;position:relative;margin:.75rem 0 .4rem}
+.results-toolbar h2{margin:0;margin-inline-end:auto}
+.results-toolbar details{margin:0;padding:.25rem .5rem}
+.results-toolbar details>.toolbar{position:absolute;right:0;top:100%;z-index:3;display:grid;width:max-content;max-width:100%;padding:.5rem;background:#292b2d;border:1px solid #525457}
+.results-toolbar details:not([open])>.toolbar{display:none}
+.finding-copy{min-width:0}.finding-copy p{margin:.25rem 0}
+.transpose-button{display:inline-grid;place-items:center;width:2rem;height:2rem;padding:0;vertical-align:middle}
+.transpose-button svg{width:1.125rem;height:1.125rem;background:transparent;border:0;stroke-linejoin:round;stroke-linecap:round}
+.transpose-button[aria-pressed=true]{color:#ffab6d;border-color:#ef9656;background:#39312b}
+.transpose-button[hidden]{display:none}
+.actions svg{height:14px;width:14px;margin-right:5px;vertical-align:-2px;background:transparent}
+.result-context small{display:block;color:#aeb2b7}.result-context strong{font-weight:500;color:#f0f0f1}
+#overview>.scroll{min-height:clamp(110px,32vh,340px);background:#202224}
+#details .measure-section{border-top:2px solid #ff8a3d;border-radius:0}
+#memory{display:block}.measure-section>h3{margin:8px 0}
+#source-detail{margin-top:8px}.source-workspace[data-view=source],.source-workspace[data-view=assembly]{grid-template-columns:minmax(0,1fr)}
+.code-lines{position:relative;max-height:48vh;overflow:auto}.section-actions{float:right;display:inline-flex;align-items:center;gap:5px}.section-actions button{font-size:0.75rem;padding:1px 6px}
+.section-actions .has-note,.note-tree .has-note{color:#ffc78d}.section-toolbar{margin-bottom:8px}.metric-inspect{margin-top:8px}
+#raw-metrics td button{font:inherit;color:inherit}.note-tree .has-note::after{content:' ✎'}.measure-section>summary{display:list-item;list-style-position:inside}.section-actions svg{width:14px;height:14px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.5}
+.baseline-value{display:block;color:#9dc9df;font-variant-numeric:tabular-nums}.finding-detail{display:grid;grid-template-columns:minmax(12rem,23%) minmax(0,1fr);align-items:start;gap:16px;border-block:1px solid #414345;padding:8px}.finding-title.symbol{font:inherit;font-weight:600;text-align:start;justify-self:start;padding:.25rem 0}.finding-copy p+p{color:#c2c5c8}@media(max-width:650px){.finding-detail{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+__ACTIVITY_STYLE__
+.event-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 8px;padding:0;list-style:none;font-size:.8125rem}
+.event-legend li{display:inline-flex;align-items:center;gap:6px}.event-legend i{width:14px;height:8px}
+__CUTE_CSS__
+#assembly-list{display:flex;align-items:stretch;gap:4px;min-width:0}#assembly-list>.scroll{flex:1;min-width:0;isolation:isolate}.pc-heatmap{width:12px;flex:none;display:flex;flex-direction:column;max-height:65vh}
+.pc-heatmap button{flex:1;min-height:0;width:100%;padding:0;border:0;border-radius:0}.pc-heatmap button:focus-visible{outline:2px solid white;z-index:1}
+.line-baseline{color:#9dc9df;padding-right:.5em}.line-count{color:#e9aa70;margin-left:auto;padding:0 .5em}.toolbar details label{display:inline-flex;align-items:center;margin:2px 4px}
+.toolbar input[type=checkbox]{width:auto;flex:none}.code-lines{position:relative}.code-line.file-match{outline:2px solid #f5a550;outline-offset:-2px}
+/* The whole header must paint above the frozen address cells as rows scroll beneath it. */
+#calls:not([hidden]){display:grid;grid-template-columns:minmax(13rem,1fr) minmax(0,2fr);gap:16px}
+#calls:has(#selected-call[hidden]){grid-template-columns:minmax(0,1fr)}
+#guest-calls tbody tr{cursor:pointer}
+#calls .scroll{max-height:18rem;overflow:auto}
+#context>section+section:not([hidden]){border-top:1px solid #525457;margin-top:16px}
+@media(max-width:800px){#calls:not([hidden]){grid-template-columns:minmax(0,1fr);gap:0}}
+#source-instructions thead{z-index:2}
+#source.freeze-address #source-instructions tr>:first-child{position:sticky;inset-inline-start:0;z-index:1}
+#source.freeze-address #source-instructions tbody tr>:first-child{background:#26282a}
+#source.freeze-address #source-instructions [aria-current=true]>:first-child{background:#493722}
+</style></head><body><header><span class="brand"><img src="data:image/png;base64,__BRAND_LOGO__" width="32" height="32" alt=""><span>XSAI Profiler <span id="version"></span></span></span><h1 id="title"></h1><div class="actions"><button id="tab-comparison">Compare</button><details id="exports"><summary>Export</summary><div><button id="export-data">Analysis JSON</button><button id="export-csv">Metrics CSV</button></div></details></div></header>
+<main><nav id="nav" aria-label="Analysis sections" role="tablist"></nav>
+<section class="panel" id="raw" role="tabpanel"></section><section class="panel" id="comments" role="tabpanel"></section><section class="panel" id="session" role="tabpanel"></section><section class="panel" id="details" role="tabpanel"></section><section class="panel" id="overview" role="tabpanel"></section><section class="panel" id="hardware" role="tabpanel"></section><section class="panel" id="context" role="tabpanel"><section id="calls" hidden></section><section id="ranges" hidden></section><section id="timeline"></section></section><section class="panel" id="memory" role="tabpanel"></section><section class="panel" id="source" role="tabpanel"></section><section class="panel" id="comparison" role="tabpanel"></section>
+</main><script type="application/json" id="notes">{}</script><script type="application/json" id="data">__DATA__</script><script>
+'use strict';
+const d=JSON.parse(document.getElementById('data').textContent),by=id=>document.getElementById(id);
+__ELEMENTS_JS__
+const initialShell=document.querySelector('header').outerHTML+document.querySelector('main').outerHTML;
+function list(parent,values){const ul=el('ul');values.forEach(x=>ul.append(el('li',x)));parent.append(ul);}
+function card(parent,label,value,unit,note){if(value==null)return;const c=el('article',undefined,'card');c.append(el('div',label,'muted'),el('div',shown(value),'value'),el('div',unit||'','muted'));if(note)c.append(el('p',note,'muted'));parent.append(c);}
+function chart(parent,items,unit){const known=items.filter(x=>typeof x.value==='number'&&Number.isFinite(x.value)),max=Math.max(0,...known.map(x=>Math.abs(x.value)));known.forEach(item=>{const row=el('div',undefined,'chart-row'),track=el('div',undefined,'chart-track');if(typeof item.value==='number'&&Number.isFinite(item.value)){const fill=el('div',undefined,'chart-fill'+(item.value<0?' negative':''));fill.style.width=(max?Math.abs(item.value)*100/max:0)+'%';track.append(fill);}row.append(el('span',item.label),track,el('span',shown(item.value)+' '+unit,'muted'));parent.append(row);});}
+const labels={overview:'Summary',details:'Details',source:'Source',context:'Context',comments:'Comments',raw:'Raw',session:'Session'};
+const calls=d.instruction_navigation?.calls||[];
+const recordedRanges=d.ranges?.events||[];
+
+function tab(id){
+  const toCute=id==='cute';
+  if(toCute)id='details';
+  const anchor=['calls','ranges','timeline'].includes(id)?by(id):null;
+  if(anchor)id='context';
+  if(id==='hardware')id='raw';
+  if(id==='memory'){id='details';const traffic=by('traffic-details');if(traffic)traffic.open=true;}
+  if(!Object.hasOwn(labels,id)&&id!=='comparison')id='overview';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+  Object.keys(labels).forEach(k=>by('tab-'+k).setAttribute('aria-selected',String(k===id)));
+  by('tab-comparison').setAttribute('aria-pressed',String(id==='comparison'));
+  if(anchor && !anchor.hidden)anchor.scrollIntoView({block:'start'});
+  if(toCute && by('cute')){by('cute').open=true;by('cute').scrollIntoView({block:'start'});}
+  try { history.replaceState(null,'','#'+id); } catch { /* Sandboxed document view. */ }
+}
+Object.entries(labels).forEach(([id,label])=>{const b=el('button',label);b.id='tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls',id);b.onclick=()=>tab(id);by('nav').append(b);});
+by('nav').onkeydown=e=>{
+  const tabs=Array.from(by('nav').querySelectorAll('button')),i=tabs.indexOf(e.target);
+  if(i<0 || !['Home','End','ArrowRight','ArrowLeft'].includes(e.key))return;
+  const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  e.preventDefault();tabs[next].focus();tabs[next].click();
+};
+by('tab-comparison').onclick=()=>tab('comparison');
+const reportTitle=d.display_title||d.label;
+by('title').textContent=reportTitle;
+document.title=reportTitle+' — XSAI Profiler';
+by('version').textContent=d.producer?.version||'';
+by('export-data').onclick=()=>{
+  const blob=new Blob([by('data').textContent],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=el('a');
+  link.href=url;link.download='analysis.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+
+const overview=by('overview'),performanceRows=d.performance?.measurements||[];
+const comparisons=d.comparison?.sections?.performance?.measurements||[];
+const formatCount=n=>typeof n==='number'?n.toLocaleString('en-US'):shown(n);
+const median=values=>{
+  if(!values?.length)return null;
+  const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+};
+const resultsToolbar=el('div',undefined,'results-toolbar');
+resultsToolbar.append(el('h2','Results'));overview.append(resultsToolbar);
+function gemmDimensions(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  if (m.unit==='PROGRAM' && w?.id===m.op && w.op==='gemm' && w.measurement?.scope==='cute_gemm') {
+    const [a,b]=w.inputs||[], c=w.outputs?.[0];
+    if ([a,b,c].every(t=>t?.shape?.length===2 && t.shape.every(n=>Number.isSafeInteger(n) && n>0)) &&
+        a.shape[1]===b.shape[0] && c.shape[0]===a.shape[0] && c.shape[1]===b.shape[1])
+      return [a.shape[0],a.shape[1],b.shape[1]];
+  }
+  const match=/^full_gemm_fresh\(m=(\d+),k=(\d+),n=(\d+),/.exec(m.op);
+  return match && m.unit==='CUTE-INT8' ? match.slice(1).map(Number) : null;
+}
+function effectiveMacRate(m) {
+  const dims=gemmDimensions(m);
+  return dims && m.median_cycles>0 ? dims.reduce((a,b)=>a*b,1)/m.median_cycles : null;
+}
+function outputCount(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  if (m.unit!=='PROGRAM' || w?.id!==m.op || w.outputs?.length!==1) return null;
+  // These two measurement scopes produce the entire logical output on each call.
+  if (!((w.op==='add' && w.measurement?.scope==='vector_add') ||
+        (w.op==='gemm' && w.measurement?.scope==='cute_gemm'))) return null;
+  const dims=w.outputs[0].shape;
+  if (!Array.isArray(dims) || !dims.length || !dims.every(v=>Number.isSafeInteger(v) && v>0)) return null;
+  const count=dims.reduce((a,b)=>a*b,1);
+  return Number.isSafeInteger(count)?count:null;
+}
+function elementRate(m,i) {
+  const recorded=m.elements_per_cycle?.[i];
+  if (Number.isFinite(recorded)) return recorded;
+  const count=outputCount(m), cycles=m.cycles[i];
+  return count!==null && cycles>0 ? count/cycles : null;
+}
+function medianElementRate(m) {
+  return median((m.cycles||[]).map((_,i)=>elementRate(m,i)).filter(Number.isFinite));
+}
+function effectiveAdds(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  const count=outputCount(m);
+  return w?.op==='add' && count!=null && m.median_cycles>0 ? count/m.median_cycles : null;
+}
+const accepted=d.memory?.read_returns?.accepted_in_interval;
+const memoryCycles=d.memory?.scope?.end_cpu_stamp_exclusive-d.memory?.scope?.begin_cpu_stamp;
+const returnedPerCycle=Array.isArray(accepted)&&memoryCycles>0
+  ? accepted.reduce((sum,beat)=>sum+beat.payload_bytes,0)/memoryCycles : null;
+const context=d.result_context||{};
+const mhz=context.frequency_mhz;
+const durationHeader=mhz>0?'Duration (µs)':'Duration (cycles)';
+const timedWork=d.performance_identity?.workload_contract?.workload;
+const resultName=m=>m.unit==='PROGRAM' && m.op===timedWork?.id && timedWork.measurement?.scope || m.op;
+const resultLabel=m=>performanceRows.some(other=>other!==m && resultName(other)===resultName(m))?
+  resultName(m)+' / '+m.unit:resultName(m);
+const resultDuration=m=>mhz>0?m.median_cycles/mhz:m.median_cycles;
+const resultColumns=[
+  ['ID',(_,i)=>i],['Function Name',resultLabel],[durationHeader,resultDuration],
+  ['Compute Throughput',m=>m.throughput?.compute],['Memory Throughput',m=>m.throughput?.memory]
+].filter(([name,get])=>!name.endsWith('Throughput') || performanceRows.some(m=>Number.isFinite(get(m))));
+const resultHeaders=resultColumns.map(([name])=>name);
+const resultValues=performanceRows.map((m,i)=>resultColumns.map(([,get])=>get(m,i)));
+const perfTable=grid(overview,resultHeaders,resultValues.map(row=>row.map((v,i)=>v==null?'—':
+  resultHeaders[i].endsWith('Throughput')?v.toFixed(2)+'%':formatCount(v))),'kernel-performance');
+for (const [i,th] of Array.from(perfTable.tHead.rows[0].cells).entries()) {
+  if (!resultValues.some(row=>typeof row[i]==='number')) continue;
+  th.classList.add('number');
+  for (const row of perfTable.tBodies[0].rows) row.cells[i].classList.add('number');
+}
+const functionsPane=el('details',undefined,'measure-section');functionsPane.open=true;
+
+functionsPane.append(el('summary','Function hotspots'));
+const hotspots=(d.diagnosis?.observations||[]).filter(x=>x.kind==='hotspot').sort((a,b)=>b.retirement_gap_cycles-a.retirement_gap_cycles);
+const hotspotScope=d.hardware?.hotspots?.scope || {};
+const capturedCycles=hotspotScope.roi_cycles;
+const hasCycleShare=Number.isFinite(capturedCycles) && capturedCycles>0;
+const ht=grid(functionsPane,['Function','Instructions','Retirement-gap cycles'],hotspots.map(x=>[x.function,formatCount(x.instructions),formatCount(x.retirement_gap_cycles)]),'hotspot-table');
+Array.from(ht.tBodies[0].rows).forEach((r,i)=>{
+  const h=hotspots[i];
+  const instructions=r.cells[1],cycles=r.cells[2];
+  instructions.classList.add('number');
+  cycles.classList.add('number');
+  cellBar(instructions,h.instructions,hotspotScope.committed_instructions,'Share of instructions retired in the capture');
+  if(hasCycleShare && Number.isFinite(h.retirement_gap_cycles)){
+    cycles.append(' ('+(100*h.retirement_gap_cycles/capturedCycles).toFixed(2)+'%)');
+    cellBar(cycles,h.retirement_gap_cycles,capturedCycles,'Share of captured CPU cycles');
+  }
+  if((d.source_pcs||[]).some(p=>p.function===h.function)){
+    const link=el('button',h.function,'symbol');
+    link.title='Inspect '+h.function+' in Source';
+    link.onclick=()=>{tab('source');search.value=h.function;showSource('function');search.focus();};
+    r.cells[0].replaceChildren(link);
+  }
+});
+functionsPane.append(el('p','Each retirement gap is attributed to the function of the next retired instruction.'+
+  (hasCycleShare?' Percentages use the full capture of '+formatCount(capturedCycles)+' CPU cycles.':''),'report-note'));
+const changes=d.overview?.memory_changes||[];
+
+
+const hw=by('hardware'),hpm=d.hardware?.hpm;
+hw.append(el('h2','Hardware performance counters'));
+if(hpm?.counters?.length){
+  hw.append(el('p','HPM event counts can overlap.','muted'));
+  grid(hw,['Counter','Selector','Events/call','Review','Caveats'],hpm.counters.map(c=>[c.counter,c.selector_expression,c.normalization?.events_per_call,c.semantic_status,(c.issues||[]).join(' ')]));
+}
+
+const mem=d.memory||{},memory=by('memory');memory.append(el('h2','AME interface traffic'),el('p','Observed interface beats and enabled byte lanes.','notice'));const mc=el('div',undefined,'cards'),mm=mem.metrics||{};
+card(mc,'Actual read-return payload',mm.read_payload_bytes,'bus bytes');card(mc,'Read service latency',mm.read_completion_latency,'CPU cycles / request','near_cute request → CUTE return acceptance, including queueing/backpressure');card(mc,'Peak outstanding reads',mm.read_outstanding_max,'pending requests');card(mc,'Write payload',mm.write_payload_bytes,'mask-enabled bytes');memory.append(mc);
+const ameLabels={read_requests:'Read requests',read_requested_bytes:'Requested read bytes',read_payload_bytes:'Actual return payload bytes',observed_read_completions:'Observed read completions',write_requests:'Write requests',write_payload_bytes:'Write enabled bytes',read_completion_latency:'Mean service cycles',read_completion_latency_min:'Minimum service cycles',read_completion_latency_max:'Maximum service cycles',read_outstanding_max:'Peak pending reads',read_outstanding_mean:'Mean pending reads',read_return_backpressure_cycles:'Return backpressure cycles'};
+memory.append(el('h3','Interface byte totals'));chart(memory,[{label:'Requested reads',value:mm.read_requested_bytes},{label:'Observed read returns',value:mm.read_payload_bytes},{label:'Outgoing writes',value:mm.write_payload_bytes}],'B');grid(memory,['AME measurement','Value'],Object.entries(ameLabels).filter(([key])=>mm[key]!=null).map(([key,label])=>[label,mm[key]]),'ame-metrics');
+memory.append(el('h2','CPU / RVV memory requests'));const cpu=mem.cpu||{};memory.append(el('p','Ordinary LSU requests include attempts, replay and speculation. PMA stores and store-buffer completions are separate boundaries.','muted'));grid(memory,['Measurement','Value'],Object.entries(cpu.metrics||{}).filter(([,value])=>value!=null),'cpu-memory-metrics');memory.append(el('h3','Recorded function attribution'));grid(memory,['Function','Read request bytes','PMA store bytes'],(cpu.functions||[]).map(f=>[f.function,f.read_request_enabled_bytes,f.pma_store_enabled_bytes]),'memory-functions');
+__SOURCE_JS__
+const eventStyles={
+  task:['CUTE task','#79cda9'],
+  memory:['LSU memory event','#e59e78'],ame_memory:['AME read service','#d7ab6e']
+};
+function eventStyle(e){
+  return eventStyles[e.kind]||[String(e.kind),'#aebdca'];
+}
+function eventTooltip(e){
+  const clock=e.domain.toUpperCase()+' cycle', span=e.end-e.begin;
+  const name=[e.name,e.function,e.pc].filter(Boolean).join(' / ');
+  const prefix=e.seq_id!=null?'Task '+e.seq_id+' / ':'';
+  return prefix+name+'\n'+clock+' '+formatCount(e.begin)+(span?' → '+formatCount(e.end)+' ('+formatCount(span)+' cycles)':'');
+}
+const tl=by('timeline'), timelineData=d.timeline||{};
+const hardwareEvents=(timelineData.events||[]).filter(e=>e.kind!=='residence' && e.kind!=='commit');
+const intervalSummary=el('div'), overviewHost=el('div'), individual=el('details');
+intervalSummary.id='timeline-scope';
+individual.id='timeline-events';
+const tf=el('input'), graph=el('div'), reset=el('button','Show full capture');
+tf.id='timeline-filter';tf.placeholder='Filter hardware events';tf.setAttribute('aria-label','Filter timeline');
+graph.id='timeline-graph';
+individual.append(el('summary','Hardware events'),tf,graph);
+tl.append(el('h2','Timeline'),intervalSummary,overviewHost,individual);
+let chosenRange=null, markActivityRange, selectGuestCall;
+tf.oninput=()=>drawTimeline(chosenRange);
+reset.onclick=()=>openRange(null);
+function openRange(range){
+  if(selectGuestCall)selectGuestCall(null);
+  tf.value='';drawTimeline(range);
+}
+function openCallInterval(call){
+  selectGuestCall(call);
+  tab('timeline');
+}
+function drawTimeline(range){
+if(chosenRange!==range && markActivityRange)markActivityRange(range);
+chosenRange=range;
+intervalSummary.replaceChildren();
+const aligned=timelineData.cross_domain_alignment==='validated';
+if(range){
+  intervalSummary.append(el('h2',range.name||range.kind));
+  if(range.returnCycle!=null){
+    grid(intervalSummary,['Entry cycle (CPU)','Return cycle (CPU)'],[[range.begin_commit,range.returnCycle]]);
+  }else{
+    grid(intervalSummary,['Start cycle (CPU)','End cycle (exclusive)'],[[range.begin_commit,range.end_commit]]);
+  }
+  intervalSummary.append(reset);
+}else if(!overviewHost.childElementCount && !hardwareEvents.length){
+  for(const domain of timelineData.domains||[]){
+    if(Number.isFinite(domain.origin) && Number.isFinite(domain.end)){
+      grid(intervalSummary,[domain.id.toUpperCase()+' start cycle','End cycle'],[[domain.origin,domain.end]]);
+    }
+  }
+  if(!intervalSummary.childElementCount)intervalSummary.append(el('p','Collect a trace to view the execution timeline.','report-note'));
+}
+const inRange=hardwareEvents.filter(e=>{
+  if(!range)return true;
+  if(e.domain==='cpu')return typeof e.sn==='number' && Number.isFinite(range.begin_sn) && Number.isFinite(range.end_sn)
+    ? e.sn>range.begin_sn && e.sn<range.end_sn : e.begin<range.end_commit && e.end>=range.begin_commit;
+  return aligned && Number.isFinite(e.cpu_aligned_begin) && Number.isFinite(e.cpu_aligned_end)
+    && e.cpu_aligned_begin<range.end_commit && e.cpu_aligned_end>=range.begin_commit;
+});
+individual.hidden=!inRange.length;
+if(inRange.length && (range || !overviewHost.childElementCount))individual.open=true;
+const query=tf.value.toLowerCase();
+const events=inRange.filter(e=>JSON.stringify(e).toLowerCase().includes(query));
+graph.replaceChildren();
+if(inRange.length && !events.length)graph.append(el('p','No matching events.'));
+function openEvent(e){if(e.domain==='cute'&&e.seq_id!==undefined){const node=(cd.nodes||[]).find(n=>n.seq_id===e.seq_id&&e.name==='CUTE'+n.kind+'Event');if(node){tab('cute');selectCute(node);return;}}if(!e.pc){if(!by('traffic-details'))return;tab('details');by('traffic-details').open=true;by('memory').scrollIntoView({block:'start'});by('memory').append(el('h3','Selected asynchronous event'));grid(by('memory'),['Interface event','Begin','End'],[[e.name||e.kind,e.begin,e.end]]);}else{tab('source');search.value=e.pc;showSource('pc');if(!selectedPC)sourceDetail(e);}}
+for (const group of aligned?['cpu-aligned']:['cpu','cute']) {
+  const all=events.filter(e=>group==='cpu-aligned'?(e.domain==='cpu'||(Number.isFinite(e.cpu_aligned_begin)&&Number.isFinite(e.cpu_aligned_end))):e.domain===group);
+  const domainLabel=group==='cpu-aligned'?'Events on the CPU clock':group.toUpperCase()+' events';
+  const heading=el('h3',domainLabel), section=el('div');
+  const trackName=e=>aligned?e.domain.toUpperCase()+': '+e.track:e.track;
+  if (!all.length) continue;
+  graph.append(heading,section);
+  const begin=e=>aligned&&e.domain==='cute'?e.cpu_aligned_begin:e.begin;
+  const end=e=>aligned&&e.domain==='cute'?e.cpu_aligned_end:e.end;
+  const first=range?range.begin_commit:all.reduce((v,e)=>Math.min(v,begin(e)),Infinity);
+  const last=range?Math.max(first+1,range.end_commit):all.reduce((v,e)=>Math.max(v,end(e)),first+1);
+  const scroll=el('div',undefined,'scroll'), count=el('p',undefined,'report-note');
+  const ns='http://www.w3.org/2000/svg';
+  function shape(tag,attrs) {
+    const node=document.createElementNS(ns,tag);
+    for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+    return node;
+  }
+  const legend=el('ul',undefined,'event-legend');
+  legend.setAttribute('aria-label','Event legend');
+  cycleViewport(section,first,last,group==='cute'?'CUTE cycles':'CPU cycles',(lo,hi)=>{
+    const visible=all.filter(e=>end(e)>=lo && begin(e)<=hi);
+    const kinds=[...new Set(visible.map(e=>e.kind))];
+    const limit=Math.max(1,Math.floor(3000/Math.max(1,kinds.length)));
+    const selected=kinds.flatMap(kind=>visible.filter(e=>e.kind===kind).slice(0,limit));
+    count.textContent=selected.length+' of '+visible.length+' matching events in view';
+    const categories=new Map();
+    for(const e of selected){
+      const [label,color]=eventStyle(e);
+      const entry=categories.get(label)||{color,count:0};entry.count++;categories.set(label,entry);
+    }
+    legend.replaceChildren();
+    for(const [label,{color,count}] of categories){
+      const item=el('li',label+' ('+formatCount(count)+')'),swatch=el('i');
+      swatch.style.backgroundColor=color;item.prepend(swatch);legend.append(item);
+    }
+    const tracks=[...new Set(selected.map(trackName))];
+    const height=60+tracks.length*65;
+    const svg=shape('svg',{height,width:'100%',role:'img','aria-label':domainLabel});
+    // Keep labels in CSS pixels while the event axis fills the available width.
+    const axis=shape('svg',{x:'30%',y:0,width:'69%',height});
+    svg.append(axis);
+    const x=stamp=>100*(stamp-lo)/(hi-lo);
+    for (const fraction of [0,.25,.5,.75,1]) {
+      const stamp=lo+(hi-lo)*fraction;
+      const label=shape('text',{x:x(stamp)+'%',y:16,'text-anchor':fraction===1?'end':'start'});
+      label.textContent=Math.round(stamp).toLocaleString('en-US');
+      axis.append(label);
+    }
+    tracks.forEach((track,i)=>{
+      const label=shape('text',{x:5,y:45+i*65});
+      label.textContent=track;svg.append(label);
+    });
+    const lanes=new Map();
+    for (const e of selected) {
+      const track=trackName(e), lane=lanes.get(track)||0;
+      const start=x(Math.max(lo,begin(e))),stop=x(Math.min(hi,end(e)));
+      const bar=shape('rect',{x:start+'%',y:25+tracks.indexOf(track)*65+(lane%4)*10,
+        width:(stop-start)+'%',height:9,class:'bar '+e.kind,'data-kind':e.kind});
+      bar.style.width='max(1px, '+(stop-start)+'%)';
+      lanes.set(track,lane+1);
+      bar.style.fill=eventStyle(e)[1];
+      const title=shape('title',{});title.textContent=eventTooltip(e);
+      bar.append(title);bar.onclick=()=>openEvent(e);axis.append(bar);
+    }
+    scroll.replaceChildren(svg);
+  });
+  section.append(count,legend,scroll);
+}
+}
+const callPane=by('calls');
+if(calls.length){
+  const stack=el('div');stack.id='selected-call';
+  callPane.hidden=false;
+  const callList=el('div');callList.append(el('h2','Guest calls'));
+  callPane.append(stack,callList);
+  const table=grid(callList,['Caller','Call site','Callee','Entry cycle','Return cycle','Depth'],
+    calls.map(c=>[c.caller,c.call_pc,c.callee,c.begin,c.end,c.depth]),'guest-calls');
+  selectGuestCall=call=>{
+    const index=calls.indexOf(call);
+    Array.from(table.tBodies[0].rows).forEach((tr,i)=>tr.setAttribute('aria-current',String(i===index)));
+    stack.hidden=!call;
+    if(!call)return;
+    stack.replaceChildren(el('h2','Call stack'));
+    const active=[];
+    for(let child=index,parent=call.parent;Number.isInteger(parent) && parent>=0 && parent<child;child=parent,parent=calls[parent].parent){
+      active.unshift(calls[parent]);
+    }
+    const frames=[...active,call].map(c=>[c.caller,c.call_pc]).concat([[call.callee,call.entry_pc]]);
+    const enclosing=recordedRanges.filter(r=>Number.isFinite(call.end_sn) &&
+      r.begin_sn<call.begin_sn && call.end_sn<r.end_sn).sort((a,b)=>a.begin_sn-b.begin_sn);
+    const invocation=enclosing.find(r=>r.kind==='invocation');
+    const stages=enclosing.filter(r=>r.kind==='stage').map(r=>r.name);
+    const scopeParts=[];
+    if(invocation)scopeParts.push('Invocation '+invocation.invocation);
+    if(stages.length)scopeParts.push('Stage: '+stages.join(' › '));
+    const captureWindow=timelineData.component_activity?.windows?.[0];
+    if(!scopeParts.length && timelineData.focus==='Outer ROI' && captureWindow &&
+       captureWindow.begin<=call.begin && call.end<captureWindow.end){
+      scopeParts.push('Capture range: Outer ROI');
+    }
+    if(scopeParts.length)stack.append(el('p',scopeParts.join(' / '),'call-scope'));
+    const t=grid(stack,['Function','PC'],frames);
+    frames.forEach(([name,pc],i)=>{
+      const link=el('button',name,'symbol');link.onclick=()=>jumpPC(pc);
+      t.tBodies[0].rows[i].cells[0].replaceChildren(link);
+    });
+    tf.value='';
+    drawTimeline(Number.isFinite(call.end)?{name:call.caller+' → '+call.callee,
+      begin_commit:call.begin,end_commit:call.end+1,begin_sn:call.begin_sn-1,
+      end_sn:call.end_sn+1,returnCycle:call.end}:null);
+  };
+  calls.forEach((call,i)=>{
+    const row=table.tBodies[0].rows[i],select=el('button',call.callee,'symbol');
+    row.onclick=()=>selectGuestCall(call);row.cells[2].replaceChildren(select);
+  });
+
+}
+const ranges=by('ranges');
+if(recordedRanges.length){
+  ranges.hidden=false;
+  ranges.append(el('h2','Invocation and stage ranges'));
+  if(d.ranges.semantics)ranges.append(el('p',d.ranges.semantics,'muted'));
+  for(const r of recordedRanges){
+    const b=el('button',(r.name||r.kind)+' #'+r.invocation+' ['+r.begin_commit+','+r.end_commit+']');
+    b.onclick=()=>openRange(r);
+    ranges.append(b);
+  }
+}
+const cmp=by('comparison');
+
+const cd=d.cute_dependencies||{nodes:[],edges:[]};
+__CUTE_JS__
+
+
+__ACTIVITY_JS__
+const components=d.timeline?.component_activity;
+const nativeTasks=(cd.nodes||[]).filter(n=>Number.isFinite(n.issue) && Number.isFinite(n.finish) && n.finish>=n.issue)
+  .map(n=>({kind:n.kind,name:n.id,begin:n.issue,end:n.finish}));
+if(components?.windows?.length || nativeTasks.length){
+  markActivityRange=renderActivity(overviewHost,components,pc=>{
+    tab('source');search.value=pc;showSource('pc');
+  },task=>{
+    const node=(cd.nodes||[]).find(n=>n.id===task.name);
+    if(node){tab('cute');selectCute(node);}
+    else{individual.open=true;tf.value=task.kind;drawTimeline(chosenRange);}
+  },nativeTasks);
+}
+if(calls.length)selectGuestCall(calls[0]);else drawTimeline(null);
+__WORKBENCH__
+__SAMPLING_JS__
+renderSampling(samplingSlot,d.timeline?.sampling);
+initializeSections();
+
+tab(location.hash.slice(1));window.addEventListener('hashchange',()=>tab(location.hash.slice(1)));
+</script></body></html>

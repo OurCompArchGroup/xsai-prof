@@ -1,0 +1,68 @@
+{
+  "adapter": "program-v1",
+  "source": ".",
+  "program": {
+    "build": [
+      "python3",
+      "{source}/build.py",
+      "{source}",
+      "{mode}",
+      "{instrument}"
+    ],
+    "image": "build/program-{mode}-{instrument}.bin",
+    "elf": "build/program-{mode}-{instrument}.elf",
+    "harness": [
+      "main.c",
+      "build.py",
+      "Makefile"
+    ],
+    "trace_tables": [
+      "lifetime",
+      "CUTE"
+    ]
+  },
+  "workload": {
+    "id": "cute-gemm-m64-k32-n4",
+    "op": "gemm",
+    "inputs": [
+      {
+        "shape": [
+          64,
+          32
+        ],
+        "dtype": "i8",
+        "layout": "row-major"
+      },
+      {
+        "shape": [
+          32,
+          4
+        ],
+        "dtype": "i8",
+        "layout": "column-major"
+      }
+    ],
+    "outputs": [
+      {
+        "shape": [
+          64,
+          4
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      }
+    ],
+    "parameters": {},
+    "correctness": {
+      "reference": "scalar-integer",
+      "input_generation": "gemm-i8-v1",
+      "rtol": 0,
+      "atol": 0
+    },
+    "measurement": {
+      "scope": "cute_gemm",
+      "calls": 2,
+      "warmup": 1
+    }
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "id": "DefaultMatrixConfig-streams-v1",
+  "rtl": {
+    "emu_sha256": "87ae608e4b85900cfa0c58039d113f35ecd0386ea53b540ddd5156e5576e65d9",
+    "config_sha256": "10b5f0b267dd114bf57e133254c25ec819f5dc3fd650432596c35c1271d11519"
+  },
+  "pipelines": {
+    "cute_compute": {
+      "name": "CUTE INT8 matrix multiply",
+      "group": "compute",
+      "unit": "128 × 64 × 128 tiles",
+      "count": 32,
+      "cycles": 16758,
+      "log_sha256": "608d027db8d6e51541f5ad388bb8410ceca0287b2b95cc1337a6355d50a5b345"
+    },
+    "cute_read": {
+      "name": "CUTE operand reads",
+      "group": "memory",
+      "unit": "MMU requests",
+      "count": 4096,
+      "cycles": 4514,
+      "log_sha256": "8b3104c37c9fdaeeb398e0b45e6ec2c1720ad320ea0b8c9c7ab78d946ec549fa"
+    },
+    "cute_write": {
+      "name": "CUTE accumulator writes",
+      "group": "memory",
+      "unit": "MMU requests",
+      "count": 16384,
+      "cycles": 33005,
+      "log_sha256": "8b3104c37c9fdaeeb398e0b45e6ec2c1720ad320ea0b8c9c7ab78d946ec549fa"
+    },
+    "rvv_int": {
+      "name": "RVV integer ALU",
+      "group": "compute",
+      "unit": "retired vector µops",
+      "count": 4096,
+      "cycles": 4518,
+      "log_sha256": "9aa57b2ff71732952c2269789cc0d5c07149de3dbcb4d619d99aad76369df6d9"
+    },
+    "rvv_read": {
+      "name": "RVV unit-stride loads",
+      "group": "memory",
+      "unit": "split requests",
+      "count": 4096,
+      "cycles": 5130,
+      "log_sha256": "a66d949f65d89b6467e0339ad04b77d2060800863b9b9f62aaf8f708549f3aaa"
+    },
+    "rvv_write": {
+      "name": "RVV unit-stride stores",
+      "group": "memory",
+      "unit": "split requests",
+      "count": 4096,
+      "cycles": 5151,
+      "log_sha256": "e65a27d3a6274762db78a4c6861d1f2ee2a0ab74a92834b3dd9698678163eebd"
+    }
+  }
+}

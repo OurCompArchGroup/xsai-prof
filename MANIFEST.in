@@ -1,0 +1,14 @@
+include LICENSE CHANGELOG.md
+include examples/vector-add/vector-add.zip examples/gemm/gemm.zip
+include examples/vector-add/vector-add.xsai-rep examples/gemm/gemm.xsai-rep
+include docs/README.md docs/quickstart.md
+recursive-include docs/reference *.md
+include development/tools/build_release.py development/tools/package_build.py
+recursive-include development/tests *.py *.S
+include src/xsai_prof/collection/guest/xsai_prof.h
+include workloads/vector-add/Makefile workloads/vector-add/*.c workloads/vector-add/build.py
+include workloads/vector-add/workload.json workloads/vector-add/README.md
+include workloads/gemm/*.c workloads/gemm/Makefile workloads/gemm/build.py workloads/gemm/workload.json workloads/gemm/README.md
+include platforms/xsai-single-core-rtl.json platforms/README.md
+
+include README_zh.md CONTRIBUTING.md

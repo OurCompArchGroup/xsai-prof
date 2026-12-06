@@ -1,0 +1,34 @@
+{
+  "emulator": "/path/to/emu",
+  "rtl_config": "/path/to/rtl-config.json",
+  "arch": "riscv64-xs",
+  "toolchain": "LLVM",
+  "environment": {
+    "AM_HOME": "/path/to/nexus-am",
+    "LLVM_HOME": "/path/to/llvm"
+  },
+  "objdump": "/path/to/llvm/bin/llvm-objdump",
+  "addr2line": "/path/to/llvm/bin/llvm-addr2line",
+  "readelf": "/usr/bin/readelf",
+  "objdump_mattr": "+matrix-xuantie-0.6",
+  "hpm_events": [
+    {
+      "counter": 11,
+      "events": [
+        "EXEC_STALL_CYCLE"
+      ]
+    },
+    {
+      "counter": 12,
+      "events": [
+        "MEMSTALL_STORE"
+      ]
+    },
+    {
+      "counter": 13,
+      "events": [
+        "MEMSTALL_L1MISS"
+      ]
+    }
+  ]
+}

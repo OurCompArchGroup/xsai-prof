@@ -1,0 +1,12 @@
+/* Numeric fills use the same right edge as the value. */
+:root[data-table-theme=light]{--value-fill:#efd0b4;--row-divider:#d6dce2;--column-divider:#bec7cf}
+td,th{border-bottom:1px solid var(--row-divider,#434548)}
+tr>:is(th,td)+:is(th,td){border-inline-start:1px solid var(--column-divider,#525457)}
+.data-bar{background-image:linear-gradient(to left,var(--fill,var(--value-fill,#694b34)) var(--extent),transparent var(--extent));background-origin:content-box;background-position:right top;background-size:100% 1lh;background-repeat:no-repeat;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.data-bar.baseline{--fill:#2e453d}.data-bar.decrease{--fill:#394257}.data-bar.increase{--fill:#554530}
+.no-fills table .data-bar{background-image:none}
+
+.hardware-breakdown { margin: .4rem 0 0; padding: .15rem .5rem; border-top: 1px solid var(--line, #51575c); }
+.hardware-breakdown > summary { cursor: pointer; font-weight: 500; }
+.info-icon { display:inline-flex; vertical-align:.06em; align-items:center; justify-content:center; width:1.1em; height:1.1em; margin-inline-end:.5em; border:1px solid #8dc9ef; border-radius:50%; color:#8dc9ef; font:bold .85em/1 Georgia,serif; }
+.sol-finding .symbol { font:inherit; padding:0; }

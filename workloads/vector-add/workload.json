@@ -1,0 +1,61 @@
+{
+  "adapter": "program-v1",
+  "source": ".",
+  "program": {
+    "build": [
+      "python3",
+      "{source}/build.py",
+      "{source}",
+      "{mode}",
+      "{instrument}"
+    ],
+    "image": "build/program-{mode}-{instrument}.bin",
+    "elf": "build/program-{mode}-{instrument}.elf",
+    "harness": [
+      "main.c",
+      "build.py",
+      "Makefile"
+    ]
+  },
+  "workload": {
+    "id": "independent-rvv-add-n65",
+    "op": "add",
+    "inputs": [
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      },
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      }
+    ],
+    "outputs": [
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      }
+    ],
+    "parameters": {},
+    "correctness": {
+      "reference": "scalar-integer",
+      "input_generation": "rvv-add-v1",
+      "rtol": 0,
+      "atol": 0
+    },
+    "measurement": {
+      "scope": "vector_add",
+      "calls": 2,
+      "warmup": 1
+    }
+  }
+}

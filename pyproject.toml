@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xsai-prof"
+dynamic = ["version"]
+description = "Performance profiling and analysis toolkit for XSAI."
+license = {text = "MulanPSL-2.0"}
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = ["Programming Language :: Python :: 3", "Operating System :: POSIX :: Linux"]
+
+[project.scripts]
+xsai-prof = "xsai_prof.cli:main"
+
+[tool.setuptools]
+package-dir = {"" = "src", development = "development"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["xsai_prof", "xsai_prof.*"]
+namespaces = false
+
+[tool.setuptools.cmdclass]
+build_py = "development.tools.package_build.BuildProfiler"
+
+[tool.setuptools.dynamic]
+version = {attr = "xsai_prof.version.__version__"}
+
+[tool.setuptools.package-data]
+"xsai_prof.analysis" = ["sustained_rates.json", "summary_rules.json"]
+"xsai_prof.collection" = ["guest/*.h"]
+"xsai_prof.ui" = ["*.html", "*.js", "*.css", "logo.png"]
+
+[project.urls]
+Repository = "https://github.com/LeleCheung/XSAI-Prof"
+Documentation = "https://github.com/LeleCheung/XSAI-Prof/tree/main/docs"
