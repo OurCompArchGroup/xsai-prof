@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify a specific 0.8 wheel in a persistent clean project-external client."""
+"""Verify a specific wheel in a persistent clean project-external client."""
 import argparse
 import csv
 from email.parser import Parser
@@ -48,6 +48,28 @@ def verify(wheel, output, config=None):
             for name,sha in members.items():assert digest(package/name.removeprefix('xsai_prof/'))==sha
             assert 'xsai_prof/resources/docs/reference/cli.md' in members
         checks.append('Exact wheel installs offline; every installed code/resource member matches; CLI runs outside project without PYTHONPATH')
+        for scope in ('sys','op'):
+            assert '--implementation' in run(scope,'--help')
+            run(scope,'vector-add','--backend','psim','-o','never',expected=2)
+        for w,total in [('gemm',6036),('vector-add',590),('vector-add-relu',885)]:
+            rep=Path(__file__).resolve().parents[2]/'examples'/w/(w+'.xsai-rep')
+            output_html=work/(w+'.html')
+            result=json.loads(run('sys','view',rep,'--format','json','-o',output_html))
+            assert result['lanes'][0]['union']==total
+            system=output_html.read_text()
+            operator=Path(result['operator_html']).read_text()
+            assert 'function renderLane' in system and 'function hardwarePicker' not in system
+            assert 'function hardwarePicker' in operator and 'function renderLane' not in operator
+            assert f'href="./{w}-operator.html"' in system and f'href="./{w}.html"' in operator
+            standalone=work/(w+'-only.html')
+            run('op','view',rep,'-o',standalone)
+            assert 'function hardwarePicker' in standalone.read_text()
+            archive=work/(w+'.zip')
+            run('export',rep,'-o',archive)
+            with zipfile.ZipFile(archive) as pages:
+                assert pages.namelist()==[w+'.html',w+'-system.html']
+            assert f'xsai_prof/resources/workloads/{w}/workload.json' in members
+        checks.append('System and operator entry points and offline examples work with packaged resources')
         for alias,kind in [('--query-metrics','metrics'),('--list-sections','sections'),('--list-sets','sets')]:
             assert json.loads(run(alias,'--format','json'))==json.loads(run('query',kind,'--format','json'))
         queried=list(csv.DictReader(io.StringIO(run('--query-metrics','--filter','ame_read','--format','csv'))))

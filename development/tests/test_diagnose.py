@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis import diagnose as d
+from xsai_prof.analysis.operator import diagnose as d
 from xsai_prof import reports as p
 from xsai_prof import adapter as kda
 from test_profile import ProfileFixture

@@ -14,7 +14,7 @@ import zlib
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from xsai_prof import adapter, native_report, reports
 from xsai_prof.cli import main
-from xsai_prof.commands.demo import demo
+from xsai_prof.cli.demo import demo
 
 
 class NativeReportTests(unittest.TestCase):
@@ -55,12 +55,44 @@ class NativeReportTests(unittest.TestCase):
             archive = root / 'download.zip'
             self.cli('export', files[1], '-o', archive)
             with zipfile.ZipFile(archive) as z:
-                self.assertEqual(z.namelist(), ['download.html'])
-                self.assertEqual(z.read('download.html'), html.read_bytes())
+                self.assertEqual(z.namelist(), ['download.html', 'download-system.html'])
+                operator = z.read('download.html').decode()
+                self.assertIn('href="./download-system.html"', operator)
+                self.assertIn(b'href="./download.html"', z.read('download-system.html'))
+                self.assertEqual(operator.replace('<a class="peer" href="./download-system.html">Open System ↗</a>', ''),
+                                 html.read_text())
+            target = root / 'calls #1.html'
+            peer = root / 'calls #1-operator.html'
+            peer.write_text('reserved')
+            self.assertIn('exists', self.cli('sys', 'view', files[1], '-o', target, success=False))
+            self.assertFalse(target.exists())
+            self.assertEqual(peer.read_text(), 'reserved')
+            peer.unlink()
+            self.cli('sys', 'view', files[1], '-o', target, '--format', 'json')
+            self.assertIn('href="./calls%20%231-operator.html"', target.read_text())
+            self.assertIn('href="./calls%20%231.html"', peer.read_text())
             self.assertIn('exists', self.cli('open', files[1], '-o', html, success=False))
             with sqlite3.connect(files[1]) as db:
                 db.execute("UPDATE prof_document SET json_zlib=x'00' WHERE name='profile'")
             self.assertIn('Damaged', self.cli('view', files[1], success=False))
+
+    def test_interrupted_export_and_absent_trace(self):
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            demo(root/'demo', adapter)
+            source = root/'demo/baseline'
+            output = root/'result.xsai-rep'
+            before = reports.digest(source/'report.json')
+            with patch('xsai_prof.storage.native_report.save_document', side_effect=KeyboardInterrupt):
+                with self.assertRaises(KeyboardInterrupt):
+                    self.cli('export', source, '-o', output)
+            self.assertFalse(output.exists())
+            self.assertFalse(list(root.glob('.xsai-rep-*')))
+            self.assertEqual(reports.digest(source/'report.json'), before)
+            self.cli('export', source, '--trace-policy', 'committed', '-o', output, success=False)
+            self.cli('export', source, '-o', output)
+            self.assertEqual(self.cli('sys', 'view', output, '--format', 'json')['events'], [])
 
     def test_full_width_hpm_total(self):
         with tempfile.TemporaryDirectory() as tmp:

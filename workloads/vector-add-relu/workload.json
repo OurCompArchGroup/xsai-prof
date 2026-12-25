@@ -1,0 +1,65 @@
+{
+  "adapter": "program-v1",
+  "workload": {
+    "id": "add-relu-65",
+    "op": "add_relu",
+    "inputs": [
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      },
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      }
+    ],
+    "outputs": [
+      {
+        "shape": [
+          65
+        ],
+        "dtype": "i32",
+        "layout": "row-major"
+      }
+    ],
+    "parameters": {},
+    "correctness": {
+      "reference": "scalar-integer",
+      "input_generation": "rvv-add-v1",
+      "rtol": 0,
+      "atol": 0
+    },
+    "measurement": {
+      "scope": "pipeline",
+      "calls": 2,
+      "warmup": 1
+    },
+    "implementation": "rvv-relu"
+  },
+  "program": {
+    "build": [
+      "python3",
+      "{source}/build.py",
+      "{source}",
+      "{mode}",
+      "{instrument}"
+    ],
+    "image": "build/program-{mode}-{instrument}.bin",
+    "elf": "build/program-{mode}-{instrument}.elf",
+    "harness": [
+      "main.c",
+      "build.py",
+      "Makefile"
+    ],
+    "trace_tables": [
+      "lifetime"
+    ]
+  },
+  "source": "."
+}

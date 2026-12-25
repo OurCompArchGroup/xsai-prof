@@ -1,31 +1,49 @@
 # PM Sampling
 
-Open **Details → PM Sampling**. Choose a source and metric. Add a second metric to see the same intervals on a shared vertical scale for matching units or separate scales for different units. Move the pointer over a chart or focus the slider and press an arrow key. The cursor shows the starting cycle and the rate. Open **Sample details** for the clock, period, exact interval and event counts. Export samples writes one CSV row per metric and interval in the selected source. Machine clients can read the same data under `timeline.sampling` in `analysis.json`.
+Open **Details → PM Sampling**. The report builds the following views from the captured events.
 
-The GEMM and vector-add examples show CPU and RVV retirements in 32-cycle windows, calculated from individual retirement timestamps. GEMM also records CUTE tasks on their local clock in Instruction Dependencies.
+| View | Metrics |
+| --- | --- |
+| Compute | Time with at least one CUTE compute task in flight, or RVV instructions retired per cycle. Select the source when both are present. |
+| Memory | Matrix read and write requests, load requests, store buffer and data cache transfers. |
+| Pipeline | Instructions per cycle (IPC) and frontend and backend stalls. |
+| Cache | L1D reads and read misses, L1D writes, L2 accesses and misses. Counts sum matching ports or slices within each window. |
+| Custom | Search by display name, RTL name or event ID. Select a second metric to compare aligned samples. |
 
-The hardware rolling sampler is experimental in 0.9.0a1. It records ROB retirements and issue/HPM events every 1,000 cycles. Validation against retirement timestamps from the same GEMM execution is pending.
+**Add to Timeline** places a track on its own clock in **Timeline**. Tracks share zoom and pan with the other rows on that axis. Remove a track from either page. **Show interval in Timeline** selects the current CPU window. **Export samples** saves the selected preset or custom source as CSV.
 
-## Measurement sources
+CUTE task coverage uses the union of issue-to-finish intervals on the CUTE clock over the full task capture. Pipeline IPC uses the fixed retirement counter when available. Custom also exposes CPU and RVV retirements from the instruction trace. The L1D write miss event is available in Custom because its RTL predicate counts ordinary stores.
 
-| Source | Time boundary | Numerator |
-| --- | --- | --- |
-| Timestamped trace | Selected CPU interval, including a shorter final bin | Distinct committed SN/PC pairs, vector instructions identified by disassembly, CUTE stage residence where aligned, available interface events |
-| Retirement comparison | Complete 1,000-cycle windows inside the invocation, with the registered ROB input latency applied | Hardware retirement count alongside independent lifetime records from the same execution |
-| Invocation activity | Complete issue-sampler windows inside the selected invocation | CPU/RVV retirements, CUTE interval union per stage, sampled issue and stall predicates, observed CUTE TileLink traffic |
-| RTL rolling counters | Fixed 1,000-cycle windows since sampler reset | Retired instructions, per-FU entries, active issue cycles, issue handshakes and five datapath HPM predicates |
-| Retirement-triggered IPC | Cycle stamps from the ROB CPI writer | Actual retired instructions after accounting for carried trigger overshoot |
-| Dispatch slots | Time between consecutive instruction-triggered writes | Dispatch slot count for each recorded stall reason |
-| TileLink A | Local logger clock from the first through the last observed transfer at each CUTE port | Accepted Get requests and enabled Put bytes |
+The GEMM, vector-add and vector-add-relu examples each contain 462 HPM event series, two fixed counters and CPU/RVV retirement samples. HPM counters are sampled in 32-cycle windows; the final window retains its actual width. GEMM also contains CUTE task intervals on the CUTE clock.
 
-A sample covers `[begin, end)`. Its rate is `counts[i] / (end[i] - begin[i])`. Each group carries its clock, boundaries, units and trigger or nominal period. Sampling uses all selected evidence before applying the instruction display limit. Trace bins expand for long captures to keep the embedded trace series within 4,096 windows. Hardware counter windows retain their captured resolution. Missing fixed windows leave gaps.
+The Hardware events selector uses individual task and memory records from
+`timeline.events`. Search counters in Custom. A pinned metric is shared across
+presets and Custom. Stall and AMU activity percentages use 100 times the
+observed cycle count divided by the actual window width.
 
-CUTE residence counts the union of recorded task intervals within a stage. Different stages can overlap. The execution-stall predicate measures cycles issuing fewer than four micro-ops on the sampled target. L2 and L3 miss stall predicates refine the L1 predicate. Store and load stalls use delayed issue signals and outstanding queue state. Each predicate retains its own count. A mask-enabled byte counts an enabled request lane. AME payload return counts require the return-interface observer. DRAM bandwidth needs measurements at the memory controller.
+Each sample covers `[begin, end)`. Its rate is `count / (end - begin)`. The report retains the event group, ID, unit, clock, pass and capture boundary with each series. Counter curves show event counts per window; CPU and CUTE intervals retain their own event timestamps.
 
-## Collection
+## Capture
 
-Run `xsai-prof query metrics` for discovery. Select `--metrics sampled_retirements` for trace-derived IPC or `--metrics rolling_retirements` for fixed-cycle hardware IPC. Use `collect --dry-run` with the target receipt to check acquisition requirements. A rolling-enabled target provides `WITH_ROLLINGDB=1` alongside ChiselDB. Periodic hardware events and instruction-triggered counters are collected in the trace run. Programmable HPM accumulators use a separate HPM run. Performance comparisons use independent correctness-gated perf runs.
+For the reviewed single-hart DefaultMatrixConfig emulator, add `hpm_wave_range` to the platform or collection JSON as an inclusive pair of simulator dump cycles covering the trace ROI and 24 cycles after it. Enable trace diagnostics and select one event per HPM group in `hpm_events`. Include Frontend event 24 and backend event 43 as selector checks. The guest programs the selected events before warmup. The collector reads FST values on CPU rising edges and uses the ROB timer for cycle labels.
 
-On the reviewed x86-64 single-core sampling build, the receipt generator checks generated DPI signatures and counts issue inputs in the generated DataPath. During trace collection GDB observes the CPU tick at selected writer entries. The analyzer reconciles callback ordering and counts with SQLite before translating cycles. The sum of issue handshakes divided by available port-cycles gives the fraction of the physical issue ports used in the selected windows. A sustained throughput reference would require a separate matching saturation measurement.
+The collector checks retirement counts against LifeTimeCommitTrace, ROB and fixed counters, then checks HPM window sums against an independent waveform integral and programmed CSR deltas. The REP stores the HPM series and validation record for offline inspection.
 
-For captures from other targets the analyzer uses their recorded clocks and available tables. Historical CPU/AME memory-observer runs provide additional request, store-buffer and read-return data. Each example identifies its capture boundary.
+The FST reader uses `fst2vcd` and the GTKWave FST library. Build the library from the Verilator checkout when needed:
+
+```sh
+cc -O2 -fPIC -shared "$FST_SRC/fstapi.c" "$FST_SRC/fastlz.c" "$FST_SRC/lz4.c" -lz -o libfst.so
+export XSAI_PROF_FST_LIBRARY="$PWD/libfst.so"
+```
+
+Use the CLI to inspect one event window:
+
+```sh
+xsai-prof view REPORT --page sampling --event 'MemBlock/1' --cycle CPU_CYCLE --format csv
+```
+
+In **Timeline**, expand a group name to see individual signals. The group overlays rates on a common scale; its height represents the largest rate, not the sum. Hover over a plot to read counts and rates for the recorded interval. Click to pin the values. Each rate uses the actual window length, including the final partial window. CPU and unaligned CUTE tracks have separate rulers. Use **Context → View in Timeline** to focus on a recorded function call.
+
+**Overview** groups instruction retirement and pipeline stalls above memory requests and cache activity. Stall percentages use the cycles in each sample. **Execution** shows function and instruction counts, while **Metrics** includes sampled CUTE compute activity. On the CUTE ruler, read the task lanes in load, compute, store order and use **Execution → Zoom to gap** to inspect idle intervals.
+
+Timeline Overview keeps the same hardware rows across workloads. A zero baseline indicates measured inactivity. A dash indicates missing observations.

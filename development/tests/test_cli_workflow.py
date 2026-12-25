@@ -11,12 +11,12 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'src'))
 from xsai_prof import cli
-from xsai_prof.commands import catalog
-from xsai_prof.collection import collect
-from xsai_prof.commands import output
-from xsai_prof.collection import plan
+from xsai_prof.cli import catalog
+from xsai_prof.collector import collect
+from xsai_prof.cli import output
+from xsai_prof.collector import plan
 from xsai_prof import reports as p
-from xsai_prof.commands import view
+from xsai_prof.cli import view
 from xsai_prof import adapter as kda
 from test_profile import ProfileFixture
 
@@ -37,6 +37,28 @@ class WorkflowTests(ProfileFixture, unittest.TestCase):
         target = self.root/'config.json'
         p.dump(target,value)
         return target
+
+    def test_scoped_commands_and_trace_retention(self):
+        platform = self.root/'platform.json'
+        p.dump(platform, {'noop_home': str(self.root/'missing'), 'rtl_config': str(self.root/'receipt.json')})
+        output = self.root/'new'
+        args = ['vector-add', '--backend', 'rtl', '--implementation', 'rvv',
+                '--platform', platform, '--dry-run', '-o', output]
+        for scope, trace in [('op', False), ('sys', True)]:
+            plan = json.loads(self.command([scope, *args], expected=1))
+            self.assertEqual((plan['scope'], plan['backend']), (scope, 'rtl'))
+            self.assertEqual(plan['cost']['trace_requested'], trace)
+            self.assertEqual(plan['config']['workload']['implementation'], 'rvv')
+        for preset, modes in [('basic', []), ('counters', ['hpm']), ('detailed', ['hpm','trace'])]:
+            plan = json.loads(self.command(['sys', *args, '--set', preset], expected=1))
+            self.assertEqual(plan['config']['diagnostics'], modes)
+        plan = json.loads(self.command(['sys', *args, '--trace-policy', 'committed'], expected=1))
+        self.assertEqual(plan['trace_retention'], {'policy': 'committed', 'applied_at': 'export', 'simulator': 'full'})
+        self.assertEqual(plan['cost']['fresh_emulator_invocations'], 6)
+        for extra in (['--trace-policy','full','--set','basic'], ['--implementation','ame'],
+                      ['--capture-scope','invocation']):
+            self.assertEqual(self.command(['sys', *args, *extra], expected=1), '')
+        self.assertFalse(output.exists())
 
     def test_discovery_aliases_and_csv_filter_have_equal_catalogs(self):
         for alias,kind in [('--query-metrics','metrics'),('--list-sections','sections'),('--list-sets','sets')]:

@@ -14,12 +14,12 @@ from unittest.mock import patch
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
 from xsai_prof import cli
-from xsai_prof.commands import catalog
-from xsai_prof.collection import collect
-from xsai_prof.commands import demo
-from xsai_prof.collection import batch
+from xsai_prof.cli import catalog
+from xsai_prof.collector import collect
+from xsai_prof.cli import demo
+from xsai_prof.collector import batch
 from xsai_prof import reports as profile
-from xsai_prof.analysis import timeline
+from xsai_prof.analysis.operator import timeline
 from xsai_prof import adapter as kda
 import test_profile
 from test_profile import ProfileFixture

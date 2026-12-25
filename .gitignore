@@ -15,6 +15,7 @@ __pycache__/
 *.xsai-rep
 !/examples/gemm/gemm.xsai-rep
 !/examples/vector-add/vector-add.xsai-rep
+!/examples/vector-add-relu/vector-add-relu.xsai-rep
 *.db
 *.db-wal
 *.db-shm
@@ -26,6 +27,7 @@ __pycache__/
 *.zip
 !/examples/gemm/gemm.zip
 !/examples/vector-add/vector-add.zip
+!/examples/vector-add-relu/vector-add-relu.zip
 *.tar.gz
 
 # Local collection outputs; keep existing evidence on disk.

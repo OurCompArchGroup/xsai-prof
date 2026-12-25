@@ -5,7 +5,7 @@ from pathlib import Path
 
 def html_view(data):
     encoded = json.dumps(data, ensure_ascii=False).replace('<', '\u003c')
-    tables = Path(__file__).with_name('tables.css').read_text(encoding='utf-8')
+    tables = Path(__file__).parent.joinpath('common/tables.css').read_text(encoding='utf-8')
     return '''<!doctype html><html lang="en" data-table-theme="light"><meta charset="utf-8"><title>XSAI memory interfaces</title>
 <style>body{font:15px system-ui;max-width:1400px;margin:24px auto;padding:16px}table{border-collapse:collapse;width:100%}td,th{padding:8px;text-align:left}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f3f5f8;padding:12px}input{font:inherit;padding:8px;min-width:500px}button{padding:8px;margin:8px}.scroll{max-height:600px;overflow:auto}''' + tables + '''</style>
 <h1>Actual memory interface traffic</h1><p><a href="memory.json">JSON evidence</a> <a style="margin-inline-start:.75em" href="README.md">Definitions</a></p>

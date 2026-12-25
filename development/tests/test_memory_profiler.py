@@ -7,13 +7,13 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis import memory
-from xsai_prof.analysis import roi
+from xsai_prof.analysis.operator import memory
+from xsai_prof.analysis.operator import roi
 from xsai_prof import reports as p
-from xsai_prof.collection import observer
-from xsai_prof.collection import collect
+from xsai_prof.collector.rtl import observer
+from xsai_prof.collector import collect
 import argparse
-from xsai_prof.commands import catalog
+from xsai_prof.cli import catalog
 
 
 def a(ident, cpu, source=1, mask=-1, opcode=1, address=0, size=6):

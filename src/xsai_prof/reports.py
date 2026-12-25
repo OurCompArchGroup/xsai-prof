@@ -18,7 +18,7 @@ import tempfile
 import zipfile
 
 from xsai_prof.ui.document import html_document, source_html
-from xsai_prof.analysis import roi
+from xsai_prof.analysis.operator import roi
 from xsai_prof.paths import ROOT, ADAPTER
 from xsai_prof.version import __version__
 SCHEMA = "xsai-kda.profile/v1"
@@ -361,7 +361,7 @@ def trace_section(item, options, output):
         mnemonics[p['function']][p['instruction'].split()[0]] += p['instructions']
     ranges = {'status': 'unavailable', 'reason': 'No recorded capture metadata'}
     if 'capture.json' in manifest['artifacts']:
-        from xsai_prof.collection import capture
+        from xsai_prof.collector import capture
         capture_metadata = read_json(recorded_artifact(directory, manifest, 'capture.json'))
         ranges = capture.ranges_from_db(db, capture_metadata, report['window'])
         ranges = capture.range_hotspots(db, ranges, pcs.values())
@@ -378,7 +378,7 @@ def trace_section(item, options, output):
                       if v and k != 'objdump_mattr'},
             'objdump_mattr': toolset['objdump_mattr'],
             'detail_report': str(detail), 'cute': cute, 'semantics': SEMANTICS['roi']}
-    from xsai_prof.collection.observer import reviewed
+    from xsai_prof.collector.rtl.observer import reviewed
     receipt_names = [n for n in manifest['artifacts'] if n.startswith('rtl-config.')]
     receipt = read_json(recorded_artifact(directory, manifest, receipt_names[0])) if len(receipt_names) == 1 else None
     if collection_scope['mode'] != 'full':
@@ -386,7 +386,7 @@ def trace_section(item, options, output):
         require(manifest.get('trace_capture', {}).get('scope') == collection_scope['mode'], 'Collector DB mode differs from recorded trace invocation')
     section['memory'] = {'status': 'unavailable', 'reason': 'No reviewed actual-interface capture', 'metrics': None}
     if reviewed(receipt):
-        from xsai_prof.analysis.memory import memory
+        from xsai_prof.analysis.operator.memory import memory
         section['memory'] = memory({'sections': {'trace': section}})
         require(section['memory']['status'] != 'invalid', 'Actual interface protocol evidence is invalid')
     return section
@@ -405,7 +405,7 @@ def hpm_section(item, kda):
     rows = kda.hpm_measurements(log, receipt.get('hpm_event_coding'))
     contract = manifest.get('workload_contract', {})
     if contract.get('workload', {}).get('measurement', {}).get('calls') is not None:
-        from xsai_prof.collection.workload import events
+        from xsai_prof.collector.workload import events
         measurement = events(log, 'measurement')
         workload = contract['workload']
         calls = workload['measurement']['calls']
@@ -511,9 +511,9 @@ def build_report(spec, options, output, kda):
                          'collector_sha256': digest(ADAPTER),
                          'roi_analyzer_sha256': digest(roi.__file__),
                          'roi_scope_adapter_sha256': digest(roi.__file__),
-                         'memory_analyzer_sha256': digest(Path(__file__).parent / 'analysis/memory.py'),
-                          'cpu_memory_analyzer_sha256': digest(Path(__file__).parent / 'analysis/cpu_memory.py'),
-                          'ame_read_analyzer_sha256': digest(Path(__file__).parent / 'analysis/ame_memory.py')},
+                         'memory_analyzer_sha256': digest(Path(__file__).parent / 'analysis/operator/memory.py'),
+                          'cpu_memory_analyzer_sha256': digest(Path(__file__).parent / 'analysis/operator/cpu_memory.py'),
+                          'ame_read_analyzer_sha256': digest(Path(__file__).parent / 'analysis/operator/ame_memory.py')},
             'validation': {'status': 'passed', 'artifact_hashes': 'verified',
                            'diagnostics_bound_to_perf': True,
                            'source_archives': 'verified' if all(i['source'] for i in inputs) else 'partial_or_absent'}}
@@ -623,7 +623,7 @@ def comparison_sections(a, b, am, bm, kda):
                      'candidate_median_cycles': rs[key]['median_cycles'],
                      'delta_cycles': rs[key]['median_cycles'] - v['median_cycles']}
                     for key, v in ls.items()]}
-            from xsai_prof.analysis.memory import compare as compare_memory
+            from xsai_prof.analysis.operator.memory import compare as compare_memory
             sections[mode] = {'status': 'available', 'functions': functions, 'memory': compare_memory(x, y),
                               'instruction_mix': mix, 'mnemonics': mnemonics, 'cute': cute,
                               'windows': {'baseline': x['window'], 'candidate': y['window']}}
@@ -797,7 +797,7 @@ def publish(output, build):
             report['sections']['trace']['detail_report'] = str(output / 'roi/index.html')
         dump(staging / 'report.json', report)
         if report['kind'] == 'profile':
-            from xsai_prof.commands import catalog
+            from xsai_prof.analysis import catalog
             dump(staging / 'metrics.json', catalog.catalog('metrics', report))
             dump(staging / 'sections.json', catalog.catalog('sections', report))
         md = markdown(report, output)
@@ -813,154 +813,12 @@ def publish(output, build):
             'warnings': report['warnings']}
 
 
+# Legacy adapter entry points. Import lazily to avoid a routing cycle.
 def add_parser(sub):
-    from xsai_prof.collection import collect
-    from xsai_prof.analysis import diagnose
-    parser = sub.add_parser('profile', help='Offline sectioned profiling reports and baseline comparisons')
-    add_commands(parser)
-    return parser
-
-
-def add_commands(parser):
-    from xsai_prof.collection import configuration
-    from xsai_prof.collection import collect
-    from xsai_prof.analysis import diagnose
-    from xsai_prof.commands import catalog
-    commands = parser.add_subparsers(dest='profile_command', required=True)
-    from xsai_prof.commands import view
-    view.add_parser(commands)
-    from xsai_prof.commands import cute
-    cute.add_parser(commands)
-    configuration.add_parser(commands)
-    from xsai_prof.analysis import memory
-    memory.add_parser(commands)
-    catalog.add_parser(commands)
-    from xsai_prof.collection import jobs
-    jobs.add_parser(commands)
-    from xsai_prof.commands import portable
-    portable.add_parser(commands)
-    from xsai_prof.analysis import analyze
-    analyze.add_parser(commands)
-    from xsai_prof.analysis import reference_model
-    reference_model.add_parser(commands)
-    from xsai_prof.analysis import timeline
-    timeline.add_parser(commands)
-    from xsai_prof.collection import batch
-    batch.add_parser(commands)
-    from xsai_prof.commands import demo
-    demo.add_parser(commands)
-    from xsai_prof.analysis.rtl import hardware
-    hardware.add_parser(commands)
-    collect.add_parser(commands)
-    diagnose.add_parser(commands)
-    report = commands.add_parser('report', help='Report verified perf runs with optional bound HPM and trace')
-    report.add_argument('saved_report', type=Path, nargs='?', help='Read-only view of an existing report; no recollection')
-    view.add_view_arguments(report)
-    report.add_argument('--spec', type=Path, help='JSON bundle spec; paths relative to its directory')
-    report.add_argument('--perf', type=Path, action='append', help='Perf run directory; repeat for independent measurements')
-    report.add_argument('--hpm', type=Path)
-    report.add_argument('--trace', type=Path)
-    report.add_argument('--label')
-    report.add_argument('--output', '-o', type=Path, help='New report directory when building; new export file when viewing')
-    report.add_argument('--window', type=int, default=1)
-    report.add_argument('--recompute-roi', action='store_true', help='Reanalyze raw DB/ELF into the new report directory')
-    report.add_argument('--cute-warmup-tasks', type=int)
-    report.add_argument('--cute-measured-tasks', type=int)
-    for name in ('objdump', 'addr2line', 'readelf', 'objdump-mattr'):
-        report.add_argument('--' + name)
-    compare = commands.add_parser('compare', help='Compare two saved reports and revalidate original evidence')
-    compare.add_argument('baseline', type=Path)
-    compare.add_argument('candidate', type=Path)
-    compare.add_argument('--output', '-o', type=Path, required=True)
+    from .cli.routes import add_parser
+    return add_parser(sub)
 
 
 def dispatch(args, kda):
-    try:
-        return dispatch_impl(args, kda)
-    except (sqlite3.Error, zipfile.BadZipFile, subprocess.CalledProcessError) as exc:
-        raise RuntimeError(f'Profiling input or analysis failed: {exc}') from exc
-
-
-def dispatch_impl(args, kda):
-    if args.profile_command in ('view', 'open'):
-        from xsai_prof.commands import view
-        return view.dispatch(args, kda)
-    if args.profile_command == 'init':
-        from xsai_prof.collection import configuration
-        return configuration.dispatch(args, kda)
-    if args.profile_command == 'cute':
-        from xsai_prof.commands import cute
-        return cute.dispatch(args)
-    if args.profile_command == 'memory':
-        from xsai_prof.analysis import memory
-        return memory.dispatch(args, kda)
-    if args.profile_command == 'model':
-        from xsai_prof.analysis import reference_model
-        return reference_model.dispatch(args, kda)
-    if args.profile_command == 'analyze':
-        from xsai_prof.analysis import analyze
-        return analyze.dispatch(args, kda)
-    if args.profile_command in ('export', 'import'):
-        from xsai_prof.commands import portable
-        return portable.dispatch(args, kda)
-    if args.profile_command == 'status':
-        from xsai_prof.collection import jobs
-        return jobs.dispatch(args, kda)
-    if args.profile_command == 'hardware':
-        from xsai_prof.analysis.rtl import hardware
-        return hardware.dispatch(args, kda)
-    if args.profile_command == 'demo':
-        from xsai_prof.commands import demo
-        return demo.dispatch(args, kda)
-    if args.profile_command == 'batch':
-        from xsai_prof.collection import batch
-        return batch.dispatch(args, kda)
-    if args.profile_command == 'timeline':
-        from xsai_prof.analysis import timeline
-        return timeline.dispatch(args, kda)
-    if args.profile_command in ('doctor', 'query'):
-        from xsai_prof.commands import catalog
-        return catalog.dispatch(args, kda)
-    if args.profile_command == 'diagnose':
-        from xsai_prof.analysis import diagnose
-        return diagnose.dispatch(args, kda)
-    if args.profile_command == 'collect':
-        from xsai_prof.collection import collect
-        return collect.dispatch(args, kda)
-    elif args.profile_command == 'report':
-        if args.saved_report:
-            require(not any((args.spec, args.perf, args.hpm, args.trace, args.label,
-                args.cute_warmup_tasks is not None, args.cute_measured_tasks is not None, args.recompute_roi,
-                args.window != 1, args.objdump, args.addr2line, args.readelf, args.objdump_mattr)),
-                'Saved report viewing cannot be mixed with report-building options')
-            from xsai_prof.commands import view
-            args.report = args.saved_report
-            return view.dispatch(args, kda)
-        require(args.output is not None, 'Building a report requires --output NEW_DIRECTORY')
-        require(args.page == 'details' and args.format == 'text' and not any((args.metrics, args.sections,
-            args.function, args.op, args.top, args.baseline)), 'View options require an existing saved report')
-        require(args.window > 0, 'window must be positive')
-        if args.spec:
-            require(not any((args.perf, args.hpm, args.trace, args.label,
-                             args.cute_warmup_tasks is not None, args.cute_measured_tasks is not None)),
-                    '--spec cannot be mixed with direct run/label/CUTE options')
-            spec = normalize_spec(read_json(args.spec), args.spec.resolve().parent)
-        else:
-            spec = {'label': args.label, 'perf': [str(v) for v in args.perf or []]}
-            for mode in ('hpm', 'trace'):
-                if getattr(args, mode):
-                    spec[mode] = str(getattr(args, mode))
-            if args.cute_warmup_tasks is not None or args.cute_measured_tasks is not None:
-                require(args.cute_warmup_tasks is not None and args.cute_measured_tasks is not None,
-                        'Supply both CUTE warmup and measured task counts')
-                spec['cute'] = {'warmup_tasks': args.cute_warmup_tasks,
-                                'measured_tasks': args.cute_measured_tasks}
-            spec = normalize_spec(spec, Path.cwd())
-        options = {k: getattr(args, k) for k in ('window', 'recompute_roi', 'objdump',
-                   'addr2line', 'readelf', 'objdump_mattr')}
-        result = publish(args.output, lambda out: build_report(spec, options, out, kda))
-    else:
-        a, ap = verify_saved_report(args.baseline, kda)
-        b, bp = verify_saved_report(args.candidate, kda)
-        result = publish(args.output, lambda _: compare_reports(a, b, (ap, bp), kda))
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    from .cli.routes import dispatch
+    return dispatch(args, kda)

@@ -8,9 +8,9 @@ import unittest
 from types import SimpleNamespace
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from xsai_prof.collection import collect
+from xsai_prof.collector import collect
 from xsai_prof import reports as profile
-from xsai_prof.collection import workload
+from xsai_prof.collector import workload
 from xsai_prof import adapter as core
 
 
@@ -138,7 +138,7 @@ class ProgramTests(unittest.TestCase):
             workload.program_config(c,Path('/'))
 
     def test_legacy_bridge_uses_callers_module_identity(self):
-        from xsai_prof.collection.legacy import LegacyWorkload
+        from xsai_prof.collector.legacy import LegacyWorkload
         calls=[]
         api=SimpleNamespace(image=lambda *args:calls.append(args) or ('image','elf'))
         args=SimpleNamespace()

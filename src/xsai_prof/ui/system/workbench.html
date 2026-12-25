@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XSAI Profiler System</title>
+<style>
+__THEME__
+__SYSTEM_CSS__
+</style>
+</head>
+<body>
+<header>
+  <span class="brand"><img src="data:image/png;base64,__BRAND_LOGO__" width="32" height="32" alt="">XSAI Profiler System <span id="version"></span></span>
+  <h1 id="title"></h1>
+  __PEER__
+</header>
+<main>
+  <nav id="nav" role="tablist" aria-label="System views"></nav>
+  <section id="timeline" class="panel" role="tabpanel"></section>
+  <section id="statistics" class="panel" role="tabpanel"></section>
+  <section id="tree" class="panel" role="tabpanel"></section>
+  <section id="events" class="panel" role="tabpanel">
+    <input type="search" id="filter" aria-label="Filter events" placeholder="Filter by name or kind">
+    <output id="matches"></output>
+  </section>
+  <section id="session" class="panel" role="tabpanel"></section>
+</main>
+<script type="application/json" id="data">__DATA__</script>
+<script>
+'use strict';
+__ELEMENTS_JS__
+__VIEWPORT_JS__
+__SYSTEM_JS__
+</script>
+</body>
+</html>

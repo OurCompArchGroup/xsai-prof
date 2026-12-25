@@ -10,14 +10,14 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from xsai_prof import cli
-from xsai_prof.commands import catalog
+from xsai_prof.cli import catalog
 from xsai_prof import reports as profile
-from xsai_prof.collection import configuration as setup
-from xsai_prof.analysis import analyze
-from xsai_prof.analysis import summary
+from xsai_prof.collector import configuration as setup
+from xsai_prof.analysis.operator import analyze
+from xsai_prof.analysis.operator import summary
 from xsai_prof import adapter as kda
-from xsai_prof.collection import observer
-from xsai_prof.commands import portable
+from xsai_prof.collector.rtl import observer
+from xsai_prof.cli import portable
 from test_profile import ProfileFixture
 
 

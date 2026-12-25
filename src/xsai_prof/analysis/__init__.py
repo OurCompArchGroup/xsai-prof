@@ -1,1 +1,1 @@
-"""Metrics and interpretations shared by reports and commands."""
+"""Operator and system analysis."""

@@ -17,7 +17,7 @@ import tempfile
 if __name__ == '__main__' and not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from xsai_prof.analysis import roi
+from xsai_prof.analysis.operator import roi
 from xsai_prof.paths import ROOT, runtime_locks
 
 
@@ -246,7 +246,7 @@ def _image(args, run, mode, instrument="none"):
     binary = run.artifact(stem.with_suffix(".bin"), f"{mode}.bin")
     elf = run.artifact(stem.with_suffix(".elf"), f"{mode}.elf")
     if instrument == "trace" and (harness / ".xsai-prof-capture.json").is_file():
-        from xsai_prof.collection.capture import instruction
+        from xsai_prof.collector.capture import instruction
         capture = json.loads((harness / ".xsai-prof-capture.json").read_text())
         if capture.get("ranges"):
             encodings = roi.elf_instruction_encodings(
@@ -299,8 +299,8 @@ def analyze(args, run, database, elf):
 
 
 def rtl(args, run):
-    from xsai_prof.collection.legacy import LegacyWorkload
-    from xsai_prof.collection.rtl import execute
+    from xsai_prof.collector.legacy import LegacyWorkload
+    from xsai_prof.collector.rtl import execute
     from types import SimpleNamespace
     api = SimpleNamespace(harness_lock=harness_lock, image=image, check_correctness=check_correctness,
                           performance_rows=performance_rows, hpm_measurements=hpm_measurements,

@@ -6,8 +6,8 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'src'))
-from xsai_prof.analysis import sampling as pm
-from xsai_prof.analysis.rtl.pm_clock import mappings
+from xsai_prof.analysis.operator import sampling as pm
+from xsai_prof.analysis.operator.rtl.pm_clock import mappings
 
 
 class Sampling(unittest.TestCase):

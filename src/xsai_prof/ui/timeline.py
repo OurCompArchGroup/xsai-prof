@@ -6,12 +6,14 @@ from pathlib import Path
 
 
 def activity_script():
-    return Path(__file__).with_name('activity.js').read_text(encoding='utf-8')
+    return '\n'.join((Path(__file__).parent / name).read_text(encoding='utf-8')
+                     for name in ('common/viewport.js', 'operator/activity.js'))
 
 
 def activity_markup(capture):
     encoded = json.dumps(capture, ensure_ascii=True).replace('<','\\u003c')
-    style = Path(__file__).with_name('activity.css').read_text()
+    style = ''.join((Path(__file__).parent / name).read_text(encoding='utf-8')
+                    for name in ('common/viewport.css', 'operator/activity.css'))
     return (f'<style>{style}</style><div id="component-activity"></div>'
             f'<script type="application/json" id="component-records">{encoded}</script>'
             f'<script>{activity_script()}\nrenderActivity(document.getElementById("component-activity"),'
@@ -20,7 +22,7 @@ def activity_markup(capture):
 
 def html_view(data):
     # User-controlled text is escaped; JSON is served separately, not interpolated as JS.
-    tables = Path(__file__).with_name('tables.css').read_text(encoding='utf-8')
+    tables = Path(__file__).parent.joinpath('common/tables.css').read_text(encoding='utf-8')
     parts = ['<!doctype html><html lang="en" data-table-theme="light"><meta charset="utf-8"><title>XSAI timeline</title>',
              '<style>body{font:15px system-ui;margin:24px}svg{border:1px solid #ccc}pre{white-space:pre-wrap}table{border-collapse:collapse}td,th{padding:6px}.scroll{overflow:auto;max-height:600px}h2{margin-top:32px}' + tables + '</style>',
              '<h1>' + html.escape(data['label']) + '</h1><p><a href="timeline.json">JSON</a> <a style="margin-inline-start:.75em" href="events.csv">CSV</a></p>',

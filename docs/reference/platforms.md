@@ -2,7 +2,7 @@
 
 ## XSAI single-core target
 
-The bundled vector addition and INT8 matrix multiplication run on the single-core XSAI DefaultMatrixConfig target. Capture coverage depends on the enabled RTL tables.
+The bundled vector addition, vector addition with ReLU and INT8 matrix multiplication run on the single-core XSAI DefaultMatrixConfig target. Capture coverage depends on the enabled RTL tables.
 
 ## Per-hart analysis
 

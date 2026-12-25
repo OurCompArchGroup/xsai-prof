@@ -7,7 +7,7 @@ import zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis.navigation import instruction_navigation, source_files
+from xsai_prof.analysis.operator.navigation import instruction_navigation, source_files
 
 
 def capture(rows):

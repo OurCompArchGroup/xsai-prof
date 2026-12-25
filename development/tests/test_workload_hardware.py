@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis.workload_hardware import hardware_window, instances
+from xsai_prof.analysis.operator.workload_hardware import hardware_window, instances
 
 
 class HardwareWindowTests(unittest.TestCase):

@@ -4,31 +4,52 @@ import json
 from pathlib import Path
 
 
-def html_view(data):
-    encoded = json.dumps(data, ensure_ascii=False).replace('<', '\\u003c').replace('\u2028', '\\u2028').replace('\u2029', '\\u2029')
-    workbench = Path(__file__).with_name('report.js').read_text(encoding='utf-8')
-    assets = Path(__file__).parent
-    template = (assets / 'workbench.html').read_text(encoding='utf-8')
-    return (template.replace('__WORKBENCH__', workbench)
-            .replace('__FINDINGS_JS__', (assets/'findings.js').read_text())
-            .replace('__SUMMARY_RULES__', (assets.parent/'analysis/summary_rules.json').read_text())
-            .replace('__BRAND_LOGO__', base64.b64encode((assets / 'logo.png').read_bytes()).decode('ascii'))
-            .replace('__TABLE_CSS__', (assets/'tables.css').read_text())
-            .replace('__ACTIVITY_STYLE__', (assets/'activity.css').read_text())
-            .replace('__SAMPLING_JS__', (assets/'sampling.js').read_text())
-            .replace('__ACTIVITY_JS__', (assets/'activity.js').read_text())
-            .replace('__CUTE_JS__', (assets/'cute.js').read_text())
-            .replace('__CUTE_CSS__', (assets/'cute.css').read_text())
-            .replace('__SOURCE_JS__', (assets/'source.js').read_text())
-            .replace('__ELEMENTS_JS__', (assets/'elements.js').read_text())
-            .replace('__DATA__', encoded))
+def _render(kind, data, peer, assets):
+    from urllib.parse import quote
+
+    root = Path(__file__).parent
+    page = (root / kind / 'workbench.html').read_text(encoding='utf-8')
+    for key, name in (('THEME', 'common/theme.css'), ('TABLE_CSS', 'common/tables.css'),
+                      ('VIEWPORT_CSS', 'common/viewport.css'),
+                      ('ELEMENTS_JS', 'common/elements.js'), ('VIEWPORT_JS', 'common/viewport.js'),
+                      *assets.items()):
+        page = page.replace('__' + key + '__', (root / name).read_text(encoding='utf-8'))
+    logo = base64.b64encode((root / 'common/logo.png').read_bytes()).decode('ascii')
+    page = page.replace('__BRAND_LOGO__', logo)
+    label = 'Operator Summary' if kind == 'system' else 'System'
+    link = f'<a class="peer" href="./{quote(peer, safe="")}">Open {label} ↗</a>' if peer else ''
+    encoded = json.dumps(data, ensure_ascii=True).replace('<', '\\u003c')
+    shell, payload = page.split('__DATA__')
+    return shell.replace('__PEER__', link) + encoded + payload
+
+
+def html_view(data, *, system=None):
+    return _render('operator', data, system, {
+        'WORKBENCH': 'operator/report.js', 'FINDINGS_JS': 'operator/findings.js',
+        'SUMMARY_RULES': '../analysis/operator/summary_rules.json',
+        'ACTIVITY_STYLE': 'operator/activity.css', 'SAMPLING_JS': 'operator/sampling.js',
+        'EVENTS_JS': 'operator/events.js', 'ACTIVITY_JS': 'operator/activity.js',
+        'CUTE_JS': 'operator/cute.js', 'CUTE_CSS': 'operator/cute.css',
+        'SOURCE_JS': 'operator/source.js',
+    })
+
+
+def system_view(data, operator):
+    from xsai_prof.analysis.system.reader import from_analysis
+
+    payload = {'label': data.get('display_title') or data['label'],
+               'system': data.get('system') or from_analysis(data),
+               'version': data.get('producer', {}).get('version')}
+    return _render('system', payload, operator, {
+        'SYSTEM_CSS': 'system/style.css', 'SYSTEM_JS': 'system/calls.js',
+    })
 
 
 def cute_html(data, view):
     """Render the same CUTE explorer for a standalone event database."""
     assets = Path(__file__).parent
-    style = (assets/'cute.css').read_text() + (assets/'tables.css').read_text()
-    scripts = (assets/'elements.js').read_text() + (assets/'cute.js').read_text()
+    style = (assets/'operator/cute.css').read_text() + (assets/'common/tables.css').read_text()
+    scripts = (assets/'common/elements.js').read_text() + (assets/'operator/cute.js').read_text()
     encoded = json.dumps(data, ensure_ascii=True).replace('<', '\\u003c')
     return ('''<!doctype html><html lang="en"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><title>XSAI-Prof | CUTE events</title>

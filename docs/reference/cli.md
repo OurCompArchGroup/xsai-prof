@@ -4,6 +4,50 @@ XSAI-Prof combines basic performance, hardware counters and trace analysis in a
 single command-line workflow. Runtime code is in `src/xsai_prof`; installed users
 invoke `xsai-prof`. See [quickstart](../quickstart.md) for installation.
 
+## System and operator profiling
+
+```sh
+xsai-prof sys view examples/vector-add/vector-add.xsai-rep --format json
+xsai-prof sys view examples/vector-add-relu/vector-add-relu.xsai-rep -o calls.html
+xsai-prof op view examples/gemm/gemm.xsai-rep -o gemm.html
+xsai-prof op vector-add --implementation rvv --backend rtl -o operator-run
+xsai-prof sys gemm --backend rtl --implementation ame -o program-run --dry-run
+xsai-prof sys /path/to/workload --trace-policy committed -o program-run
+```
+
+Both commands accept a bundled name, a workload descriptor or its directory.
+Use `--platform FILE` to override the initialized platform. The only supported
+collection backend is `rtl`. The implementation selects a make harness variant.
+For a fixed program it must match `workload.implementation` in its descriptor.
+The guest reports the actual implementation during correctness and measurement.
+Legacy `collect --backend` retains its implementation selector.
+
+`op` defaults to performance measurements. `sys` defaults to performance and a
+trace over the program's full outer region of interest. One program execution
+must contain all calls of interest. Explicit sets select their usual stages.
+Basic and counters reports without trace data have no guest call timeline.
+Both commands support `--dry-run`, `--format json` (default) and `--format text`.
+A blocked plan returns 1 and prints its checks. Invalid arguments return 2.
+
+`sys view` reads a native report offline. Use `--format json` for
+`xsai-prof.system/v1` or `-o` for an additional HTML or ZIP export.
+A new `sys` collection opens through `report-system.html` and links to
+`report-operator.html`. The offline export above creates `calls.html` and
+`calls-operator.html`. Keep the pair together. System starts on Timeline.
+Statistics groups calls by function within a lane. Call Tree shows nesting,
+Events filters recorded calls and ranges, and Session identifies the run and clocks.
+Open Operator Summary shows the workload measurement. Follow Context or Timeline
+on a call to inspect that invocation in Operator. Reloading either linked view
+preserves the selection. Open System returns to the originating Timeline,
+Call Tree or Events view with the same call highlighted.
+Use `op view` for a standalone Operator HTML without launching a browser.
+A return at cycle R closes the call at R + 1. Stage and sample ends are
+already exclusive. The span runs from the first closed call's entry to the
+last exclusive end. The union counts nested or overlapping cycles once.
+Open calls contribute to counts only. These times describe the trace window.
+Summary retains the separate performance run's measurements. A Python launch
+stack identifies a call site and has no measured duration.
+
 ## Discover and select
 
 ```sh
@@ -50,7 +94,8 @@ xsai-prof open workload.xsai-rep --no-browser -o download.zip
 
 With no output argument, `open workload.xsai-rep` writes a sibling
 `workload.html` and opens it in a browser. An explicit ZIP output contains
-one standalone HTML page. The recipient can open it offline. Exporting HTML
+two linked offline pages, `download.html` and `download-system.html` for the
+example above. Extract both to the same directory. Exporting HTML
 and viewing metrics from a native report require only the installed profiler.
 
 SQLite retains the captured trace tables under their original names, including
@@ -70,6 +115,31 @@ computed during packing and checked when read. The container has SQLite
 application ID `0x58534149` and user version `1`. Missing capture modes remain
 unavailable. Failed attempts and collection recovery state stay in the run
 directory.
+
+### Trace retention
+
+```sh
+xsai-prof collect --workload vector-add --diagnostics trace --trace-policy committed -o run
+xsai-prof export run/report --trace-policy full -o all.xsai-rep
+xsai-prof export run/report --trace-policy committed -o retired.xsai-rep
+```
+
+Use a policy only with a trace. The same option is available as `trace_policy`
+in a combined collection configuration. Current RTL adapters produce full
+lifecycle data within their capture scope. `full` (default) preserves the
+recorded tables. `committed` filters a verified private copy during REP export.
+It retains every UopIdx and original ID for any SN with at least one
+`AtCommit > 0` row, plus associated load records. Equal PCs stay distinct.
+Unretired and truncated instructions without observed retirement disappear.
+Use the original DB or full REP to study speculation and window boundaries.
+This option saves report space and leaves simulator work unchanged.
+
+The `trace_retention` document in `prof_document` identifies the policy and
+original DB hash. For committed exports it records source counts and derived
+row counts and hashes. Each table hash covers ID-ordered rows encoded as
+compact ASCII JSON arrays, one per line including a trailing newline.
+`prof_artifact.sha256` remains the raw DB digest. The storage column identifies
+derived tables. HPM, CUTE and precomputed analyses retain the original evidence.
 
 ## Compare and export
 
@@ -102,15 +172,19 @@ Select an instruction in the graph to see its registers, phase cycles and relate
 
 Source pairs archived source lines with recorded PCs. Select a file or function,
 navigate by address or metric, or follow a register producer or consumer.
-Context shows the call stack, guest calls, recorded stage ranges and Timeline on one page.
+Context shows CPU Call Stack, Execution Context, Function Calls and recorded XSAI Ranges. Choose **View in Timeline** for the selected call.
 Selecting a call updates the stack, its enclosing stage, and the timeline interval.
 Stack frames link to Source. The orange interval on the CPU activity chart locates the
 selection within the capture. **Show full capture** clears the interval selection.
 CUTE tasks recorded on an independent clock keep their own axis.
 
-The CUTE track marks the longest gap between recorded task intervals in orange.
+In **Timeline → Execution**, the CUTE track marks the longest gap between recorded task intervals in orange.
 **Zoom to gap** keeps both adjacent tasks in view. Expand **Hardware events** to
 inspect recorded CUTE tasks and memory events on their respective clocks.
+Click **All events** to browse types and tracks with counts. Search by a friendly
+label or a raw track such as `CUTELoadEvent/2`. Use arrow keys and Enter to
+select a match. **Clear** restores all events in the current range. This
+selector leaves Overview and PM tracks unchanged.
 Session lists launch settings, machine, processes and device attributes from
 the capture. Raw supports text and regular-expression filters, transposed tables,
 and inspection of individual values. Export saves the filtered metrics as CSV
@@ -166,3 +240,31 @@ See [collection modes](collection.md) and [hardware analysis](hardware.md) for m
 
 For a standalone CUTE event database, use `xsai-prof cute chiseldb.db`. See
 [hardware analysis](hardware.md#inspect-a-cute-event-database) for views and export formats.
+
+## Python launch context
+
+Record a launch immediately before dispatch in your Python runtime. The guest
+symbol and its one-based occurrence select a call in the captured trace.
+Count calls within the recorded window, including repeated calls to that symbol.
+The Python stack records function names, file basenames and line numbers.
+
+```python
+from xsai_prof.context import launch, save_context, xsai_range
+
+launches = []
+with xsai_range("Layer 12"), xsai_range("Self Attention"):
+    launches.append(launch("QKV Projection", "cute_gemm", 1))
+    # Dispatch the corresponding operation here.
+
+# Once this run produces its report:
+save_context("model.xsai-rep", launches, "launches.json")
+```
+
+```sh
+xsai-prof open model.xsai-rep --context launches.json -o model.html
+```
+
+Open Context and select the call to inspect its Python Call Stack and nested
+XSAI Range. Python ranges describe the active scopes at dispatch. Timed guest
+ranges come from RTL stage markers. Keep the JSON beside the matching native
+report for future exports. HTML includes the attached context.

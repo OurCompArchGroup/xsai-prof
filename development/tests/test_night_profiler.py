@@ -11,15 +11,15 @@ from unittest.mock import patch
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.collection import batch
-from xsai_prof.commands import demo
-from xsai_prof.collection import jobs
-from xsai_prof.collection import capture
-from xsai_prof.analysis.rtl import clock
-from xsai_prof.analysis import analyze
-from xsai_prof.analysis import reference_model as model
-from xsai_prof.analysis.rtl import ame_activity as ame
-from xsai_prof.commands import portable
+from xsai_prof.collector import batch
+from xsai_prof.cli import demo
+from xsai_prof.collector import jobs
+from xsai_prof.collector import capture
+from xsai_prof.analysis.operator.rtl import clock
+from xsai_prof.analysis.operator import analyze
+from xsai_prof.analysis.operator import reference_model as model
+from xsai_prof.analysis.operator.rtl import ame_activity as ame
+from xsai_prof.cli import portable
 from xsai_prof import reports as p
 from xsai_prof import adapter as kda
 from test_profile import ProfileFixture
@@ -97,7 +97,7 @@ uint64_t total = end->value[i] - start->value[i];
         result = clock.anchors(report, receipt)
         self.assertEqual(result['status'], 'validated')
         self.assertEqual(result['mapping']['offset'], -5)
-        from xsai_prof.analysis.rtl import hardware
+        from xsai_prof.analysis.operator.rtl import hardware
         with patch.object(hardware, 'receipt_for', return_value=receipt):
             contract = hardware.clock_contract(report)
         self.assertTrue(all(k in contract for k in ('cpu', 'rvv', 'cute')))
@@ -239,14 +239,13 @@ uint64_t total = end->value[i] - start->value[i];
 
     def test_managed_timeout_terminates_grandchild_and_records_heartbeat(self):
         pidfile = self.root / 'grandchild.pid'
-        code = ('import subprocess,time,pathlib; '
-                'p=subprocess.Popen(["sleep","40"]); '
-                'pathlib.Path(' + repr(str(pidfile)) + ').write_text(str(p.pid)); time.sleep(40)')
+        # Avoid racing Python import time against the stage deadline on busy hosts.
+        command = ['/bin/sh', '-c', 'sleep 40 & echo "$!" > "$1"; wait', 'stage', str(pidfile)]
         beats = []
         with (self.root / 'child.log').open('w') as stream:
             with self.assertRaises(TimeoutError):
-                jobs.run_stage([sys.executable, '-c', code], stdout=stream, stderr=subprocess.STDOUT,
-                               cwd=self.root, env=os.environ.copy(), pass_fds=(), timeout=0.3, heartbeat=beats.append)
+                jobs.run_stage(command, stdout=stream, stderr=subprocess.STDOUT,
+                               cwd=self.root, env=os.environ.copy(), pass_fds=(), timeout=2, heartbeat=beats.append)
         self.assertTrue(beats)
         pid = int(pidfile.read_text())
         proc = Path('/proc') / str(pid) / 'stat'
