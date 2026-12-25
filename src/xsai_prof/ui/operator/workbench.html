@@ -1,0 +1,595 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>XSAI Profiler Operator</title>
+<style>__THEME__
+#sol-overview th,#sol-overview td{text-align:right}
+#sol-overview:has(tbody tr:nth-child(2)) tr>:first-child{text-align:left}
+.sol-finding{margin:6px 0}.sol-inspector{border-top:1px solid var(--row-divider,#434548);padding-top:8px}
+.sol-equation{font-variant-numeric:tabular-nums}
+.measure-section{margin:10px 0;background:#222426;border:1px solid #414345;border-radius:2px;padding:0 10px}
+.measure-section>summary{margin:0 -10px;cursor:pointer}
+.measure-section>summary,#timeline .track-section,#timeline .activity .cycle-viewport{
+  background:#303234;padding:5px 10px;font-size:.875rem;font-weight:650
+}
+#timeline .activity .cycle-viewport{margin:0;font-weight:400}
+#timeline .activity .cycle-viewport strong{font-weight:650}
+#timeline .activity .cycle-viewport output{font-size:.8125rem}
+#timeline .activity .cycle-viewport strong,#timeline .activity-axis:before{color:inherit}
+.measure-section[open]>summary{border-bottom:1px solid #454749}
+.measure-section[open]{padding-bottom:8px}
+
+.metric-plot{display:grid;grid-template-columns:minmax(8em,1fr) minmax(7em,3fr) max-content;align-items:center;gap:4px 12px;margin:14px 0 8px}
+.metric-track{height:18px;background:repeating-linear-gradient(to right,#47494b 0 1px,transparent 1px 25%);border-right:1px solid #47494b;display:flex;align-items:center}
+.metric-ink{display:block;height:9px;background:#dc945c}.metric-ink.baseline{background:#79ac92}
+.metric-value{text-align:right}.metric-axis{grid-column:2;display:flex;justify-content:space-between;color:#b7b9bd;font-size:0.6875rem}
+.metric-group{grid-column:1/-1;overflow-wrap:anywhere;font-weight:600}
+@media(max-width:800px){.metric-plot{column-gap:6px;grid-template-columns:minmax(4em,1fr) minmax(5em,2fr) max-content}}
+.metric-plot.percent-plot{grid-template-columns:minmax(5em,1fr) minmax(5em,3fr);gap:0}
+.percent-plot>span{padding:3px 8px;border-bottom:1px solid #434548}.percent-plot .metric-value{border-inline-start:1px solid #525457}
+.percent-plot .metric-axis{padding:0 8px}
+.cute-detail .scroll+.scroll{margin-top:10px}
+.constraint{display:block;width:100%;text-align:left;margin:3px 0}
+tr[aria-current=true]{background:#38322c;box-shadow:inset 2px 0 #ed934e}
+#report-details{margin-top:16px}
+@media(max-width:800px){.overview-columns{grid-template-columns:minmax(0,1fr);gap:0}header{flex-wrap:wrap;padding:8px 12px}h1{order:3;width:100%}main{padding:0 10px 20px}nav button{padding:10px}}
+.actions{margin-left:auto;display:flex;gap:6px;align-items:center}.actions details{margin:0;position:relative;padding:6px 12px}.actions details>div{position:absolute;right:0;top:100%;background:#222426;border:1px solid #525455;z-index:5;min-width:145px}.actions details button{width:100%;text-align:left}.actions button[aria-pressed=true]{border-color:#e99652}textarea{width:100%;min-height:12em;background:#222426;color:inherit;padding:12px;font:inherit;border:1px solid #555}#raw input{margin:8px 0}.sort{background:transparent;border:0;padding:0;color:inherit}header{position:relative;z-index:3}
+select{max-width:100%}
+.result-context{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;border-bottom:1px solid #393b3e;padding:8px 0;font-size:0.75rem;color:#c7c9cb}.result-context>span{min-width:0;overflow-wrap:anywhere}.result-context select{padding:2px 5px}.result-context:empty{display:none}.current-key{display:inline-flex;align-items:center;gap:6px}.current-key::before{content:'';width:10px;height:10px;background:#ed934e;border:1px solid #171819}.baseline-key::before{background:#72ad8b}.result-context>span{font-variant-numeric:tabular-nums}
+thead th{text-align:left}th.number,td.number{text-align:right}th .sort{text-align:inherit}
+tbody tr:nth-child(even){background-color:#282a2c}
+#documents,.page-strip{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+#documents{background:#242628;padding:3px 14px;border-bottom:1px solid #484a4c}
+#documents button{border:0;border-radius:0;padding:5px 10px;background:transparent}
+#documents button[aria-current=true]{background:#36312d;box-shadow:inset 0 -2px #ed934e}
+#document-welcome{padding:20px}iframe.report-document{border:0;width:100%;height:calc(100vh - 40px);display:block}
+[hidden]{display:none!important}.page-strip{border-bottom:1px solid #46484a}.page-strip nav{border:0;position:static}
+.page-strip .actions{position:relative;z-index:3}.actions details{padding:3px 8px;background:#292b2d}
+.page-strip .actions{gap:3px;flex-wrap:wrap}
+.page-strip .actions details{padding:0}
+.actions>button,.actions summary{box-sizing:border-box;min-height:26px;padding:3px 8px;font-size:0.8125rem}
+.actions summary{display:flex;align-items:center;cursor:pointer;position:relative;padding-right:15px;list-style:none}
+.actions summary::-webkit-details-marker{display:none}
+.actions summary::after{content:"";position:absolute;bottom:3px;right:3px;border:3px solid transparent;border-bottom:0;border-top:4px solid #aeb2b5}
+.actions details[open] summary{background:#3a3d40}
+.actions details[open] summary::after{transform:rotate(180deg)}
+.actions details>div{box-shadow:0 4px 12px #0006;min-width:max-content;padding:3px}
+.actions details>div button{display:block;border:0;border-radius:0;text-align:left}
+.actions details>div button:hover{background:#373b3d}
+.results-toolbar{display:flex;align-items:center;gap:.5rem;position:relative;margin:.75rem 0 .4rem}
+.results-toolbar h2{margin:0;margin-inline-end:auto}
+.results-toolbar details{margin:0;padding:.25rem .5rem}
+.results-toolbar details>.toolbar{position:absolute;right:0;top:100%;z-index:3;display:grid;width:max-content;max-width:100%;padding:.5rem;background:#292b2d;border:1px solid #525457}
+.results-toolbar details:not([open])>.toolbar{display:none}
+.finding-copy{min-width:0}.finding-copy p{margin:.25rem 0}
+.transpose-button{display:inline-grid;place-items:center;width:2rem;height:2rem;padding:0;vertical-align:middle}
+.transpose-button svg{width:1.125rem;height:1.125rem;background:transparent;border:0;stroke-linejoin:round;stroke-linecap:round}
+.transpose-button[aria-pressed=true]{color:#ffab6d;border-color:#ef9656;background:#39312b}
+.transpose-button[hidden]{display:none}
+.actions svg{height:14px;width:14px;margin-right:5px;vertical-align:-2px;background:transparent}
+.result-context small{display:block;color:#aeb2b7}.result-context strong{font-weight:500;color:#f0f0f1}
+#overview>.scroll{min-height:clamp(110px,32vh,340px);background:#202224}
+#details .measure-section,#context .measure-section,#timeline .track-section,#timeline .native-cute,#timeline .activity>div:last-child{border-top:2px solid #ff8a3d;border-radius:0}
+#memory{display:block}.measure-section>h3{margin:8px 0}
+#source-detail{margin-top:8px}.source-workspace[data-view=source],.source-workspace[data-view=assembly]{grid-template-columns:minmax(0,1fr)}
+.code-lines{position:relative;max-height:48vh;overflow:auto}.section-actions{float:right;display:inline-flex;align-items:center;gap:5px}.section-actions button{font-size:0.75rem;padding:1px 6px}
+.section-actions .has-note,.note-tree .has-note{color:#ffc78d}.section-toolbar{margin-bottom:8px}.metric-inspect{margin-top:8px}
+#raw-metrics td button{font:inherit;color:inherit}.note-tree .has-note::after{content:' ✎'}.measure-section>summary{display:list-item;list-style-position:inside}.section-actions svg{width:14px;height:14px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.5}
+.baseline-value{display:block;color:#9dc9df;font-variant-numeric:tabular-nums}.finding-detail{display:grid;grid-template-columns:minmax(12rem,23%) minmax(0,1fr);align-items:start;gap:16px;border-block:1px solid #414345;padding:8px}.finding-title.symbol{font:inherit;font-weight:600;text-align:start;justify-self:start;padding:.25rem 0}.finding-copy p+p{color:#c2c5c8}@media(max-width:650px){.finding-detail{grid-template-columns:minmax(0,1fr);gap:2px}}
+
+__ACTIVITY_STYLE__
+.event-legend{display:flex;flex-wrap:wrap;gap:4px 18px;margin:4px 0 8px;padding:0;list-style:none;font-size:.8125rem}
+.event-legend li{display:inline-flex;align-items:center;gap:6px}.event-legend i{width:14px;height:8px}
+__CUTE_CSS__
+#assembly-list{display:flex;align-items:stretch;gap:4px;min-width:0}#assembly-list>.scroll{flex:1;min-width:0;isolation:isolate}.pc-heatmap{width:12px;flex:none;display:flex;flex-direction:column;max-height:65vh}
+.pc-heatmap button{flex:1;min-height:0;width:100%;padding:0;border:0;border-radius:0}.pc-heatmap button:focus-visible{outline:2px solid white;z-index:1}
+.line-baseline{color:#9dc9df;padding-right:.5em}.line-count{color:#e9aa70;margin-left:auto;padding:0 .5em}.toolbar details label{display:inline-flex;align-items:center;margin:2px 4px}
+.toolbar input[type=checkbox]{width:auto;flex:none}.code-lines{position:relative}.code-line.file-match{outline:2px solid #f5a550;outline-offset:-2px}
+/* The whole header must paint above the frozen address cells as rows scroll beneath it. */
+#calls:not([hidden]){display:grid;grid-template-columns:minmax(17rem,1fr) minmax(0,2fr);gap:10px;align-items:start}
+#calls:has(#selected-call[hidden]){grid-template-columns:minmax(0,1fr)}
+#guest-calls tbody tr{cursor:pointer}
+#calls .scroll{max-height:18rem;overflow:auto}
+#calls .measure-section{min-width:0;margin-bottom:0}
+#context .measure-section .scroll{margin:6px 0 0}
+#context .measure-section :is(th,td){white-space:nowrap}
+#context :is(#guest-calls,#ranges) tbody tr[aria-current=true] td{background:#453427}
+#context :is(#guest-calls,#ranges) tbody tr[aria-current=true] td:first-child{box-shadow:inset 3px 0 #ff8a3d}
+#timeline #timeline-scope:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;padding:6px 0;border-bottom:1px dashed #75604c}
+#timeline #timeline-scope :is(h2,.scroll,table){margin:0;width:auto}
+#timeline #timeline-scope h2{font-size:.875rem}
+#timeline #timeline-scope button{margin-left:auto}
+#timeline .activity>h2{display:none}
+#timeline .activity{margin:6px 0}
+#selected-call>button{margin-top:8px}
+#timeline #timeline-events{border-top:1px dashed #b67546;margin:8px 0 0}
+#timeline #timeline-events>summary{cursor:pointer;font-weight:600}
+@media(max-width:800px){#calls:not([hidden]){grid-template-columns:minmax(0,1fr);gap:0}}
+#source-instructions thead{z-index:2}
+#source.freeze-address #source-instructions tr>:first-child{position:sticky;inset-inline-start:0;z-index:1}
+#source.freeze-address #source-instructions tbody tr>:first-child{background:#26282a}
+#source.freeze-address #source-instructions [aria-current=true]>:first-child{background:#493722}
+.event-picker{position:relative;display:flex;max-width:32rem;margin:10px 0;gap:4px}
+.event-picker input{min-width:0;flex:1}
+.event-picker button{padding:5px 12px}
+#event-options{position:absolute;top:100%;left:0;right:0;z-index:8;max-height:16rem;overflow:auto;background:#242628;border:1px solid #696b6e;box-shadow:0 6px 18px #0008}
+#event-options div{cursor:pointer;padding:6px 12px;border-left:3px solid transparent}
+#event-options div:hover,#event-options [aria-selected=true]{background:#453427;border-color:#ff8a3d}
+</style></head><body><header><span class="brand"><img src="data:image/png;base64,__BRAND_LOGO__" width="32" height="32" alt=""><span>XSAI Profiler Operator <span id="version"></span></span></span><h1 id="title"></h1>__PEER__<div class="actions"><button id="tab-comparison">Compare</button><details id="exports"><summary>Export</summary><div><button id="export-data">Analysis JSON</button><button id="export-csv">Metrics CSV</button></div></details></div></header>
+<main><nav id="nav" aria-label="Analysis sections" role="tablist"></nav>
+<section class="panel" id="raw" role="tabpanel"></section><section class="panel" id="comments" role="tabpanel"></section><section class="panel" id="session" role="tabpanel"></section><section class="panel" id="details" role="tabpanel"></section><section class="panel" id="overview" role="tabpanel"></section><section class="panel" id="hardware" role="tabpanel"></section><section class="panel" id="context" role="tabpanel"><section id="calls" hidden></section><details id="ranges" class="measure-section" hidden open></details></section><section class="panel" id="timeline" role="tabpanel"></section><section class="panel" id="memory" role="tabpanel"></section><section class="panel" id="source" role="tabpanel"></section><section class="panel" id="comparison" role="tabpanel"></section>
+</main><script type="application/json" id="notes">{}</script><script type="application/json" id="data">__DATA__</script><script>
+'use strict';
+const d=JSON.parse(document.getElementById('data').textContent),by=id=>document.getElementById(id);
+__ELEMENTS_JS__
+__VIEWPORT_JS__
+const standaloneHeader=document.querySelector('header').cloneNode(true);
+standaloneHeader.querySelector('.peer')?.remove();
+const initialShell=standaloneHeader.outerHTML+document.querySelector('main').outerHTML;
+function list(parent,values){const ul=el('ul');values.forEach(x=>ul.append(el('li',x)));parent.append(ul);}
+function card(parent,label,value,unit,note){if(value==null)return;const c=el('article',undefined,'card');c.append(el('div',label,'muted'),el('div',shown(value),'value'),el('div',unit||'','muted'));if(note)c.append(el('p',note,'muted'));parent.append(c);}
+function chart(parent,items,unit){const known=items.filter(x=>typeof x.value==='number'&&Number.isFinite(x.value)),max=Math.max(0,...known.map(x=>Math.abs(x.value)));known.forEach(item=>{const row=el('div',undefined,'chart-row'),track=el('div',undefined,'chart-track');if(typeof item.value==='number'&&Number.isFinite(item.value)){const fill=el('div',undefined,'chart-fill'+(item.value<0?' negative':''));fill.style.width=(max?Math.abs(item.value)*100/max:0)+'%';track.append(fill);}row.append(el('span',item.label),track,el('span',shown(item.value)+' '+unit,'muted'));parent.append(row);});}
+const labels={overview:'Summary',details:'Details',timeline:'Timeline',source:'Source',context:'Context',comments:'Comments',raw:'Raw',session:'Session'};
+const calls=d.instruction_navigation?.calls||[];
+const recordedRanges=d.ranges?.events||[];
+
+const systemLink=document.querySelector('header .peer');
+const systemFile=systemLink?.getAttribute('href');
+let selectedEvent='', systemPage='timeline';
+
+function saveLocation(id){
+  const scoped=id==='timeline' || (id==='context' && selectedEvent.startsWith('call='));
+  const query=scoped && selectedEvent?'?'+selectedEvent+(systemPage==='timeline'?'':'&from='+systemPage):'';
+  if(systemLink){
+    systemLink.href=systemFile+'#'+systemPage+(selectedEvent?'?'+selectedEvent:'');
+  }
+  try { history.replaceState(null,'','#'+id+query); } catch { /* Sandboxed document view. */ }
+}
+function tab(id){
+  const toCute=id==='cute';
+  if(toCute)id='details';
+  const anchor=['calls','ranges'].includes(id)?by(id):null;
+  if(anchor)id='context';
+  if(id==='hardware')id='raw';
+  if(id==='memory'){id='details';const traffic=by('traffic-details');if(traffic)traffic.open=true;}
+  if(!Object.hasOwn(labels,id)&&id!=='comparison')id='overview';
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===id));
+  Object.keys(labels).forEach(k=>by('tab-'+k).setAttribute('aria-selected',String(k===id)));
+  by('tab-comparison').setAttribute('aria-pressed',String(id==='comparison'));
+  if(anchor && !anchor.hidden){if(anchor.tagName==='DETAILS')anchor.open=true;anchor.scrollIntoView({block:'start'});}
+  if(toCute && by('cute')){by('cute').open=true;by('cute').scrollIntoView({block:'start'});}
+  saveLocation(id);
+}
+Object.entries(labels).forEach(([id,label])=>{const b=el('button',label);b.id='tab-'+id;b.setAttribute('role','tab');b.setAttribute('aria-controls',id);b.onclick=()=>tab(id);by('nav').append(b);});
+by('nav').onkeydown=e=>{
+  const tabs=Array.from(by('nav').querySelectorAll('button')),i=tabs.indexOf(e.target);
+  if(i<0 || !['Home','End','ArrowRight','ArrowLeft'].includes(e.key))return;
+  const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;
+  e.preventDefault();tabs[next].focus();tabs[next].click();
+};
+by('tab-comparison').onclick=()=>tab('comparison');
+const reportTitle=d.display_title||d.label;
+by('title').textContent=reportTitle;
+document.title=reportTitle+' — XSAI Profiler Operator';
+by('version').textContent=d.producer?.version||'';
+by('export-data').onclick=()=>{
+  const blob=new Blob([by('data').textContent],{type:'application/json'});
+  const url=URL.createObjectURL(blob),link=el('a');
+  link.href=url;link.download='analysis.json';link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+};
+
+const overview=by('overview'),performanceRows=d.performance?.measurements||[];
+const comparisons=d.comparison?.sections?.performance?.measurements||[];
+const formatCount=n=>typeof n==='number'?n.toLocaleString('en-US'):shown(n);
+const median=values=>{
+  if(!values?.length)return null;
+  const sorted=[...values].sort((a,b)=>a-b),mid=Math.floor(sorted.length/2);
+  return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;
+};
+const resultsToolbar=el('div',undefined,'results-toolbar');
+resultsToolbar.append(el('h2','Results'));overview.append(resultsToolbar);
+function gemmDimensions(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  if (m.unit==='PROGRAM' && w?.id===m.op && w.op==='gemm' && w.measurement?.scope==='cute_gemm') {
+    const [a,b]=w.inputs||[], c=w.outputs?.[0];
+    if ([a,b,c].every(t=>t?.shape?.length===2 && t.shape.every(n=>Number.isSafeInteger(n) && n>0)) &&
+        a.shape[1]===b.shape[0] && c.shape[0]===a.shape[0] && c.shape[1]===b.shape[1])
+      return [a.shape[0],a.shape[1],b.shape[1]];
+  }
+  const match=/^full_gemm_fresh\(m=(\d+),k=(\d+),n=(\d+),/.exec(m.op);
+  return match && m.unit==='CUTE-INT8' ? match.slice(1).map(Number) : null;
+}
+function effectiveMacRate(m) {
+  const dims=gemmDimensions(m);
+  return dims && m.median_cycles>0 ? dims.reduce((a,b)=>a*b,1)/m.median_cycles : null;
+}
+function outputCount(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  if (m.unit!=='PROGRAM' || w?.id!==m.op || w.outputs?.length!==1) return null;
+  // These two measurement scopes produce the entire logical output on each call.
+  if (!((w.op==='add' && w.measurement?.scope==='vector_add') ||
+        (w.op==='gemm' && w.measurement?.scope==='cute_gemm'))) return null;
+  const dims=w.outputs[0].shape;
+  if (!Array.isArray(dims) || !dims.length || !dims.every(v=>Number.isSafeInteger(v) && v>0)) return null;
+  const count=dims.reduce((a,b)=>a*b,1);
+  return Number.isSafeInteger(count)?count:null;
+}
+function elementRate(m,i) {
+  const recorded=m.elements_per_cycle?.[i];
+  if (Number.isFinite(recorded)) return recorded;
+  const count=outputCount(m), cycles=m.cycles[i];
+  return count!==null && cycles>0 ? count/cycles : null;
+}
+function medianElementRate(m) {
+  return median((m.cycles||[]).map((_,i)=>elementRate(m,i)).filter(Number.isFinite));
+}
+function effectiveAdds(m) {
+  const w=d.performance_identity?.workload_contract?.workload;
+  const count=outputCount(m);
+  return w?.op==='add' && count!=null && m.median_cycles>0 ? count/m.median_cycles : null;
+}
+const accepted=d.memory?.read_returns?.accepted_in_interval;
+const memoryCycles=d.memory?.scope?.end_cpu_stamp_exclusive-d.memory?.scope?.begin_cpu_stamp;
+const returnedPerCycle=Array.isArray(accepted)&&memoryCycles>0
+  ? accepted.reduce((sum,beat)=>sum+beat.payload_bytes,0)/memoryCycles : null;
+const context=d.result_context||{};
+const mhz=context.frequency_mhz;
+const durationHeader=mhz>0?'Duration (µs)':'Duration (cycles)';
+const timedWork=d.performance_identity?.workload_contract?.workload;
+const resultName=m=>m.unit==='PROGRAM' && m.op===timedWork?.id && timedWork.measurement?.scope || m.op;
+const resultLabel=m=>performanceRows.some(other=>other!==m && resultName(other)===resultName(m))?
+  resultName(m)+' / '+m.unit:resultName(m);
+const resultDuration=m=>mhz>0?m.median_cycles/mhz:m.median_cycles;
+const resultColumns=[
+  ['ID',(_,i)=>i],['Function Name',resultLabel],[durationHeader,resultDuration],
+  ['Compute Throughput',m=>m.throughput?.compute],['Memory Throughput',m=>m.throughput?.memory]
+].filter(([name,get])=>!name.endsWith('Throughput') || performanceRows.some(m=>Number.isFinite(get(m))));
+const resultHeaders=resultColumns.map(([name])=>name);
+const resultValues=performanceRows.map((m,i)=>resultColumns.map(([,get])=>get(m,i)));
+const perfTable=grid(overview,resultHeaders,resultValues.map(row=>row.map((v,i)=>v==null?'—':
+  resultHeaders[i].endsWith('Throughput')?v.toFixed(2)+'%':formatCount(v))),'kernel-performance');
+for (const [i,th] of Array.from(perfTable.tHead.rows[0].cells).entries()) {
+  if (!resultValues.some(row=>typeof row[i]==='number')) continue;
+  th.classList.add('number');
+  for (const row of perfTable.tBodies[0].rows) row.cells[i].classList.add('number');
+}
+const functionsPane=el('details',undefined,'measure-section');functionsPane.open=true;
+
+functionsPane.append(el('summary','Function hotspots'));
+const hotspots=(d.diagnosis?.observations||[]).filter(x=>x.kind==='hotspot').sort((a,b)=>b.retirement_gap_cycles-a.retirement_gap_cycles);
+const hotspotScope=d.hardware?.hotspots?.scope || {};
+const capturedCycles=hotspotScope.roi_cycles;
+const hasCycleShare=Number.isFinite(capturedCycles) && capturedCycles>0;
+const ht=grid(functionsPane,['Function','Instructions','Retirement-gap cycles'],hotspots.map(x=>[x.function,formatCount(x.instructions),formatCount(x.retirement_gap_cycles)]),'hotspot-table');
+Array.from(ht.tBodies[0].rows).forEach((r,i)=>{
+  const h=hotspots[i];
+  const instructions=r.cells[1],cycles=r.cells[2];
+  instructions.classList.add('number');
+  cycles.classList.add('number');
+  cellBar(instructions,h.instructions,hotspotScope.committed_instructions,'Share of instructions retired in the capture');
+  if(hasCycleShare && Number.isFinite(h.retirement_gap_cycles)){
+    cycles.append(' ('+(100*h.retirement_gap_cycles/capturedCycles).toFixed(2)+'%)');
+    cellBar(cycles,h.retirement_gap_cycles,capturedCycles,'Share of captured CPU cycles');
+  }
+  if((d.source_pcs||[]).some(p=>p.function===h.function)){
+    const link=el('button',h.function,'symbol');
+    link.title='Inspect '+h.function+' in Source';
+    link.onclick=()=>{tab('source');search.value=h.function;showSource('function');search.focus();};
+    r.cells[0].replaceChildren(link);
+  }
+});
+functionsPane.append(el('p','Each retirement gap is attributed to the function of the next retired instruction.'+
+  (hasCycleShare?' Percentages use the full capture of '+formatCount(capturedCycles)+' CPU cycles.':''),'report-note'));
+const changes=d.overview?.memory_changes||[];
+
+
+const hw=by('hardware'),hpm=d.hardware?.hpm;
+hw.append(el('h2','Hardware performance counters'));
+if(hpm?.counters?.length){
+  hw.append(el('p','HPM event counts can overlap.','muted'));
+  grid(hw,['Counter','Selector','Events/call','Review','Caveats'],hpm.counters.map(c=>[c.counter,c.selector_expression,c.normalization?.events_per_call,c.semantic_status,(c.issues||[]).join(' ')]));
+}
+
+const mem=d.memory||{},memory=by('memory');memory.append(el('h2','AME interface traffic'),el('p','Observed interface beats and enabled byte lanes.','notice'));const mc=el('div',undefined,'cards'),mm=mem.metrics||{};
+card(mc,'Actual read-return payload',mm.read_payload_bytes,'bus bytes');card(mc,'Read service latency',mm.read_completion_latency,'CPU cycles / request','near_cute request → CUTE return acceptance, including queueing/backpressure');card(mc,'Peak outstanding reads',mm.read_outstanding_max,'pending requests');card(mc,'Write payload',mm.write_payload_bytes,'mask-enabled bytes');memory.append(mc);
+const ameLabels={read_requests:'Read requests',read_requested_bytes:'Requested read bytes',read_payload_bytes:'Actual return payload bytes',observed_read_completions:'Observed read completions',write_requests:'Write requests',write_payload_bytes:'Write enabled bytes',read_completion_latency:'Mean service cycles',read_completion_latency_min:'Minimum service cycles',read_completion_latency_max:'Maximum service cycles',read_outstanding_max:'Peak pending reads',read_outstanding_mean:'Mean pending reads',read_return_backpressure_cycles:'Return backpressure cycles'};
+memory.append(el('h3','Interface byte totals'));chart(memory,[{label:'Requested reads',value:mm.read_requested_bytes},{label:'Observed read returns',value:mm.read_payload_bytes},{label:'Outgoing writes',value:mm.write_payload_bytes}],'B');grid(memory,['AME measurement','Value'],Object.entries(ameLabels).filter(([key])=>mm[key]!=null).map(([key,label])=>[label,mm[key]]),'ame-metrics');
+memory.append(el('h2','CPU / RVV memory requests'));const cpu=mem.cpu||{};memory.append(el('p','Ordinary LSU requests include attempts, replay and speculation. PMA stores and store-buffer completions are separate boundaries.','muted'));grid(memory,['Measurement','Value'],Object.entries(cpu.metrics||{}).filter(([,value])=>value!=null),'cpu-memory-metrics');memory.append(el('h3','Recorded function attribution'));grid(memory,['Function','Read request bytes','PMA store bytes'],(cpu.functions||[]).map(f=>[f.function,f.read_request_enabled_bytes,f.pma_store_enabled_bytes]),'memory-functions');
+__SOURCE_JS__
+const eventStyles={
+  task:['CUTE task','#79cda9'],
+  memory:['LSU memory event','#e59e78'],ame_memory:['AME read service','#d7ab6e']
+};
+function eventStyle(e){
+  return eventStyles[e.kind]||[String(e.kind),'#aebdca'];
+}
+function eventTooltip(e){
+  const clock=e.domain.toUpperCase()+' cycle', span=e.end-e.begin;
+  const name=[e.name,e.function,e.pc].filter(Boolean).join(' / ');
+  const prefix=e.seq_id!=null?'Task '+e.seq_id+' / ':'';
+  return prefix+name+'\n'+clock+' '+formatCount(e.begin)+(span?' → '+formatCount(e.end)+' ('+formatCount(span)+' cycles)':'');
+}
+const tl=by('timeline'), timelineData=d.timeline||{};
+const hardwareEvents=(timelineData.events||[]).filter(e=>e.kind!=='residence' && e.kind!=='commit');
+const intervalSummary=el('div'), overviewHost=el('div'), individual=el('details');
+intervalSummary.id='timeline-scope';
+individual.id='timeline-events';
+__EVENTS_JS__
+const graph=el('div'), reset=el('button','Show full capture');
+const eventViews=new Map(), picker=hardwarePicker(drawHardware);
+graph.id='timeline-graph';
+individual.append(el('summary','Hardware events'),picker.host,graph);
+tl.append(intervalSummary,overviewHost,individual);
+let chosenRange=null, markActivityRange, selectGuestCall;
+
+reset.onclick=()=>openRange(null);
+function openRange(range){
+  if(selectGuestCall)selectGuestCall(null);
+  const index=recordedRanges.indexOf(range);
+  selectedEvent=index<0?'':'range='+index;
+  tab('timeline');
+  drawTimeline(range);
+}
+function openCallInterval(call){
+  selectGuestCall(call);
+  tab('timeline');
+}
+function drawTimeline(range){
+if(chosenRange!==range && markActivityRange)markActivityRange(range);
+chosenRange=range;
+by('ranges').querySelectorAll('tbody tr').forEach((tr,i)=>{
+  const r=recordedRanges[i];
+  const active=range===r || (range?.returnCycle!=null && r.begin_sn<=range.begin_sn && range.begin_sn<r.end_sn);
+  tr.setAttribute('aria-current',String(active));
+});
+intervalSummary.replaceChildren();
+const aligned=timelineData.cross_domain_alignment==='validated';
+if(range){
+  intervalSummary.append(el('h2',range.name||range.kind));
+  if(range.returnCycle!=null){
+    grid(intervalSummary,['Entry cycle (CPU)','Return cycle (CPU)'],[[range.begin_commit,range.returnCycle]]);
+  }else{
+    grid(intervalSummary,['Start cycle (CPU)','End cycle (exclusive)'],[[range.begin_commit,range.end_commit]]);
+  }
+  intervalSummary.append(reset);
+}else if(!overviewHost.childElementCount && !hardwareEvents.length){
+  for(const domain of timelineData.domains||[]){
+    if(Number.isFinite(domain.origin) && Number.isFinite(domain.end)){
+      grid(intervalSummary,[domain.id.toUpperCase()+' start cycle','End cycle'],[[domain.origin,domain.end]]);
+    }
+  }
+  if(!intervalSummary.childElementCount)intervalSummary.append(el('p','Collect a trace to view the execution timeline.','report-note'));
+}
+const inRange=hardwareEvents.filter(e=>{
+  if(!range)return true;
+  const overlaps=(a,b)=>a<range.end_commit && (b>range.begin_commit || a===b && a===range.begin_commit);
+  if(e.domain==='cpu')return typeof e.sn==='number' && Number.isFinite(range.begin_sn) && Number.isFinite(range.end_sn)
+    ? e.sn>range.begin_sn && e.sn<range.end_sn : overlaps(e.begin,e.end);
+  return aligned && Number.isFinite(e.cpu_aligned_begin) && Number.isFinite(e.cpu_aligned_end)
+    && overlaps(e.cpu_aligned_begin,e.cpu_aligned_end);
+});
+individual.hidden=!inRange.length;
+if(inRange.length && (range || !overviewHost.childElementCount))individual.open=true;
+eventViews.clear();
+picker.reset(inRange);
+drawHardware(inRange);
+}
+function drawHardware(events){
+const range=chosenRange, aligned=timelineData.cross_domain_alignment==='validated';
+graph.replaceChildren();
+if(!individual.hidden && !events.length)graph.append(el('p','No matching events.'));
+function openEvent(e){if(e.domain==='cute'&&e.seq_id!==undefined){const node=(cd.nodes||[]).find(n=>n.seq_id===e.seq_id&&e.name==='CUTE'+n.kind+'Event');if(node){tab('cute');selectCute(node);return;}}if(!e.pc){if(!by('traffic-details'))return;tab('details');by('traffic-details').open=true;by('memory').scrollIntoView({block:'start'});by('memory').append(el('h3','Selected asynchronous event'));grid(by('memory'),['Interface event','Begin','End'],[[e.name||e.kind,e.begin,e.end]]);}else{tab('source');search.value=e.pc;showSource('pc');if(!selectedPC)sourceDetail(e);}}
+for (const group of aligned?['cpu-aligned']:['cpu','cute']) {
+  const all=events.filter(e=>group==='cpu-aligned'?(e.domain==='cpu'||(Number.isFinite(e.cpu_aligned_begin)&&Number.isFinite(e.cpu_aligned_end))):e.domain===group);
+  const domainLabel=group==='cpu-aligned'?'Events on the CPU clock':group.toUpperCase()+' events';
+  const heading=el('h3',domainLabel), section=el('div');
+  const trackName=e=>aligned?e.domain.toUpperCase()+': '+e.track:e.track;
+  if (!all.length) continue;
+  graph.append(heading,section);
+  const begin=e=>aligned&&e.domain==='cute'?e.cpu_aligned_begin:e.begin;
+  const end=e=>aligned&&e.domain==='cute'?e.cpu_aligned_end:e.end;
+  const previous=eventViews.get(group);
+  const first=range?range.begin_commit:previous?.first??all.reduce((v,e)=>Math.min(v,begin(e)),Infinity);
+  // A point observation at the last cycle needs a visible pixel on a half-open axis.
+  const last=range?Math.max(first+1,range.end_commit):previous?.last??all.reduce(
+    (v,e)=>Math.max(v,end(e)+(begin(e)===end(e)?1:0)),first+1);
+  const scroll=el('div',undefined,'scroll'), count=el('p',undefined,'report-note');
+  const ns='http://www.w3.org/2000/svg';
+  function shape(tag,attrs) {
+    const node=document.createElementNS(ns,tag);
+    for (const [name,value] of Object.entries(attrs)) node.setAttribute(name,value);
+    return node;
+  }
+  const legend=el('ul',undefined,'event-legend');
+  legend.setAttribute('aria-label','Event legend');
+  const setView=cycleViewport(section,first,last,group==='cute'?'CUTE cycles':'CPU cycles',(lo,hi)=>{
+    if(lo===first && hi===last)eventViews.delete(group);
+    else eventViews.set(group,{first,last,lo,width:hi-lo});
+    const visible=all.filter(e=>begin(e)<hi && (end(e)>lo || begin(e)===end(e) && begin(e)===lo));
+    const kinds=[...new Set(visible.map(e=>e.kind))];
+    const limit=Math.max(1,Math.floor(3000/Math.max(1,kinds.length)));
+    const selected=kinds.flatMap(kind=>visible.filter(e=>e.kind===kind).slice(0,limit));
+    count.textContent=selected.length+' of '+visible.length+' matching events in view';
+    const categories=new Map();
+    for(const e of selected){
+      const [label,color]=eventStyle(e);
+      const entry=categories.get(label)||{color,count:0};entry.count++;categories.set(label,entry);
+    }
+    legend.replaceChildren();
+    for(const [label,{color,count}] of categories){
+      const item=el('li',label+' ('+formatCount(count)+')'),swatch=el('i');
+      swatch.style.backgroundColor=color;item.prepend(swatch);legend.append(item);
+    }
+    const tracks=[...new Set(selected.map(trackName))];
+    const height=60+tracks.length*65;
+    const svg=shape('svg',{height,width:'100%',role:'img','aria-label':domainLabel});
+    // Keep labels in CSS pixels while the event axis fills the available width.
+    const axis=shape('svg',{x:'30%',y:0,width:'69%',height});
+    svg.append(axis);
+    const x=stamp=>100*(stamp-lo)/(hi-lo);
+    for (const fraction of [0,.25,.5,.75,1]) {
+      const stamp=lo+(hi-lo)*fraction;
+      const label=shape('text',{x:x(stamp)+'%',y:16,'text-anchor':fraction===1?'end':'start'});
+      label.textContent=Math.round(stamp).toLocaleString('en-US');
+      axis.append(label);
+    }
+    tracks.forEach((track,i)=>{
+      const label=shape('text',{x:5,y:45+i*65});
+      label.textContent=track;svg.append(label);
+    });
+    const lanes=new Map();
+    for (const e of selected) {
+      const track=trackName(e), lane=lanes.get(track)||0;
+      const start=x(Math.max(lo,begin(e))),stop=x(Math.min(hi,end(e)));
+      const bar=shape('rect',{x:start+'%',y:25+tracks.indexOf(track)*65+(lane%4)*10,
+        width:(stop-start)+'%',height:9,class:'bar '+e.kind,'data-kind':e.kind});
+      bar.style.width='max(1px, '+(stop-start)+'%)';
+      lanes.set(track,lane+1);
+      bar.style.fill=eventStyle(e)[1];
+      const title=shape('title',{});title.textContent=eventTooltip(e);
+      bar.append(title);bar.onclick=()=>openEvent(e);axis.append(bar);
+    }
+    scroll.replaceChildren(svg);
+  });
+  if(previous)setView(previous.lo,previous.width);
+  section.append(count,legend,scroll);
+}
+}
+const callPane=by('calls');
+if(calls.length){
+  const stack=el('details',undefined,'measure-section');stack.id='selected-call';stack.open=true;
+  callPane.hidden=false;
+  const callList=el('details',undefined,'measure-section');callList.open=true;callList.append(el('summary','Function Calls'));
+  const selection=el('div'), execution=el('details',undefined,'measure-section');
+  execution.id='execution-context';execution.open=true;
+  const python=el('details',undefined,'measure-section');python.open=true;
+  python.id='python-stack';python.hidden=true;
+  selection.append(execution,stack,python);callPane.append(selection,callList);
+  const seen=new Map();
+  const numbers=calls.map(c=>{
+    const n=(seen.get(c.callee)||0)+1;seen.set(c.callee,n);return n;
+  });
+  const table=grid(callList,['Caller','Call site','Callee','Call #','Entry cycle','Return cycle','Depth'],
+    calls.map((c,i)=>[c.caller,c.call_pc,c.callee,numbers[i],c.begin,c.end,c.depth]),'guest-calls');
+  selectGuestCall=(call,focus=true)=>{
+    const index=calls.indexOf(call);
+    selectedEvent=focus && index>=0?'call='+index:'';
+    Array.from(table.tBodies[0].rows).forEach((tr,i)=>tr.setAttribute('aria-current',String(i===index)));
+    selection.hidden=stack.hidden=!call;
+    if(!call)return;
+    stack.replaceChildren(el('summary','CPU Call Stack'));
+    const active=[];
+    for(let child=index,parent=call.parent;Number.isInteger(parent) && parent>=0 && parent<child;child=parent,parent=calls[parent].parent){
+      active.unshift(calls[parent]);
+    }
+    const frames=[...active,call].map(c=>[c.caller,c.call_pc]).concat([[call.callee,call.entry_pc]]);
+    const enclosing=recordedRanges.filter(r=>Number.isFinite(call.begin_sn) &&
+      r.begin_sn<call.begin_sn && call.begin_sn<r.end_sn).sort((a,b)=>a.begin_sn-b.begin_sn);
+    const invocation=enclosing.find(r=>r.kind==='invocation');
+    const stages=enclosing.filter(r=>r.kind==='stage').map(r=>r.name);
+    const launch=call.launch;
+    const fields=[['Function',call.callee],['Call',numbers[index]+' of '+seen.get(call.callee)]];
+    if(launch)fields.push(['Operator',launch.operator]);
+    if(invocation || launch)fields.push(['Operator Invocation',invocation?.invocation??launch.occurrence]);
+    if(launch?.ranges.length)fields.push(['XSAI Range',launch.ranges.join(' › ')]);
+    if(stages.length)fields.push(['Stage',stages.join(' › ')]);
+    execution.replaceChildren(el('summary','Execution Context'));
+    grid(execution,['Attribute','Value'],fields);
+    python.hidden=!launch?.frames.length;
+    python.replaceChildren(el('summary','Python Call Stack'));
+    if(!python.hidden)grid(python,['Function','File','Line'],launch.frames);
+    const t=grid(stack,['Function','PC'],frames);
+    frames.forEach(([name,pc],i)=>{
+      const link=el('button',name,'symbol');link.onclick=()=>jumpPC(pc);
+      t.tBodies[0].rows[i].cells[0].replaceChildren(link);
+    });
+    if(Number.isFinite(call.end)){
+      const view=el('button','View in Timeline');
+      view.onclick=()=>openCallInterval(call);
+      stack.append(view);
+    }
+    if(!focus)return;
+    drawTimeline(Number.isFinite(call.end)?{name:call.caller+' → '+call.callee,
+      begin_commit:call.begin,end_commit:call.end+1,begin_sn:call.begin_sn-1,
+      end_sn:call.end_sn+1,returnCycle:call.end}:null);
+  };
+  calls.forEach((call,i)=>{
+    const row=table.tBodies[0].rows[i],select=el('button',call.callee,'symbol');
+    row.onclick=()=>{selectGuestCall(call);saveLocation('context');};row.cells[2].replaceChildren(select);
+  });
+
+}
+const ranges=by('ranges');
+if(recordedRanges.length){
+  ranges.hidden=false;
+  ranges.append(el('summary','XSAI Ranges'));
+  const rangeTable=grid(ranges,['Range','Type','Invocation','Start cycle','End cycle (exclusive)'],
+    recordedRanges.map(r=>[r.name||r.kind,r.kind,r.invocation,r.begin_commit,r.end_commit]));
+  recordedRanges.forEach((r,i)=>{
+    const link=el('button',r.name||r.kind,'symbol');
+    link.onclick=()=>openRange(r);
+    rangeTable.tBodies[0].rows[i].cells[0].replaceChildren(link);
+  });
+}
+const cmp=by('comparison');
+
+const cd=d.cute_dependencies||{nodes:[],edges:[]};
+__CUTE_JS__
+
+
+__ACTIVITY_JS__
+
+const components=d.timeline?.component_activity;
+const sampleTracks=new Map();
+const sharedSamples=samplingGroups(timelineData.sampling||[]);
+function updateTrackButtons(){
+  samplingSlot.querySelectorAll('figcaption button').forEach(b=>b.dispatchEvent(new Event('trackchange')));
+}
+const nativeTasks=(cd.nodes||[]).filter(n=>Number.isFinite(n.issue) && Number.isFinite(n.finish) && n.finish>=n.issue)
+  .map(n=>({kind:n.kind,name:n.id,begin:n.issue,end:n.finish}));
+if(components?.windows?.length || nativeTasks.length){
+  markActivityRange=renderActivity(overviewHost,components,pc=>{
+    tab('source');search.value=pc;showSource('pc');
+  },task=>{
+    const node=(cd.nodes||[]).find(n=>n.id===task.name);
+    if(node){tab('cute');selectCute(node);}
+    else{individual.open=true;picker.show(task.kind);}
+  },nativeTasks,sampleTracks,sharedSamples);
+}
+if(!calls.length && !recordedRanges.length){
+  delete labels.context;
+  by('tab-context').remove();
+}
+if(calls.length)selectGuestCall(calls[0],false);
+drawTimeline(null);
+__WORKBENCH__
+__SAMPLING_JS__
+renderSampling(samplingSlot,sharedSamples,nativeTasks,{
+  supports:g=>g.clock==='CPU cycles'?!!components?.windows?.length:
+    g.clock==='CUTE cycles' && !components?.cute_aligned && nativeTasks.length>0,
+  has:key=>sampleTracks.has(key),
+  toggle(key,track){
+    if(sampleTracks.has(key))sampleTracks.delete(key);
+    else sampleTracks.set(key,track);
+    updateTrackButtons();
+    markActivityRange(chosenRange);
+  }
+});
+if(hpmGroups.length) renderRawSamples(by('raw'),hpmGroups);
+initializeSections();
+
+function navigate(){
+  const [page,query]=location.hash.slice(1).split('?');
+  const params=new URLSearchParams(query);
+  const index=params.get('call'), range=params.get('range');
+  systemPage=['tree','events'].includes(params.get('from'))?params.get('from'):'timeline';
+  if(['context','timeline'].includes(page) && /^\d+$/.test(index) && calls[index] && selectGuestCall){
+    const call=calls[index];
+    if(page==='timeline' && call.end!=null)openCallInterval(call);
+    else {selectGuestCall(call);tab('context');}
+  }else if(page==='timeline' && /^\d+$/.test(range) && recordedRanges[range]){
+    openRange(recordedRanges[range]);
+  }else tab(page);
+}
+navigate();
+window.addEventListener('hashchange',navigate);
+</script></body></html>

@@ -18,9 +18,11 @@ xsai-prof doctor --workload workloads/vector-add/workload.json --platform platfo
 xsai-prof collect --workload workloads/vector-add/workload.json --platform platforms/xsai-single-core-rtl.json --diagnostics trace --perf-repeats 2 -o run
 ```
 
-Both `gemm` and `vector-add` can be selected by name after installation.
+Select `gemm`, `vector-add` or `vector-add-relu` by name after installation.
+The last example uses `rvv-relu`. Each measured pipeline call adds two
+65-element vectors and applies ReLU in place. Use `sys` to capture nesting.
 
-The pair defaults to two uninstrumented perf runs. Use `--diagnostics`,
+A workload and platform pair defaults to two uninstrumented perf runs. Use `--diagnostics`,
 `--metrics`, `--section` or `--set` to select additional measurements, and
 `--stage-timeout` to limit each stage. `--dry-run` previews the same plan.
 Existing combined JSON files use `--config` and retain their collection defaults.

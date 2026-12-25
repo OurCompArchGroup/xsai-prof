@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'src'))
-from xsai_prof.analysis.rtl.cute import constraints, analyze_database, dense_int8_estimate
+from xsai_prof.analysis.operator.rtl.cute import constraints, analyze_database, dense_int8_estimate
 
 
 def node(seq, reads=None, writes=None, issue=0, finish=10):

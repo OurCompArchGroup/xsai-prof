@@ -2,7 +2,7 @@ import sys
 from pathlib import Path
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'src'))
-from xsai_prof.analysis import cpu_memory as cpu
+from xsai_prof.analysis.operator import cpu_memory as cpu
 
 
 def load(kind=0,epoch=100,stamp=1000,mask=15,flags=194,meta=1,pipe=0,sn=12,pc=0x80001000,miss=0,replay=0):

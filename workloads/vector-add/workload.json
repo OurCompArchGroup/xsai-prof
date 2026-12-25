@@ -18,6 +18,7 @@
     ]
   },
   "workload": {
+    "implementation": "rvv",
     "id": "independent-rvv-add-n65",
     "op": "add",
     "inputs": [

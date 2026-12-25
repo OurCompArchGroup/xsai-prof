@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'src'))
-from xsai_prof.analysis.rtl.cute import analyze_database, TABLES
+from xsai_prof.analysis.operator.rtl.cute import analyze_database, TABLES
 
 
 def verify(db, output):

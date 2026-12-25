@@ -10,8 +10,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis.rtl import hardware
-from xsai_prof.analysis.rtl.hardware_contract import CONTRACT
+from xsai_prof.analysis.operator.rtl import hardware
+from xsai_prof.analysis.operator.rtl.hardware_contract import CONTRACT
 from xsai_prof import reports as profile
 from xsai_prof import adapter as kda
 from test_profile import ProfileFixture

@@ -22,6 +22,7 @@
     ]
   },
   "workload": {
+    "implementation": "ame",
     "id": "cute-gemm-m64-k32-n4",
     "op": "gemm",
     "inputs": [

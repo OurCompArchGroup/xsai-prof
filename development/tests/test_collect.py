@@ -15,7 +15,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / 'src'))
-from xsai_prof.collection import collect
+from xsai_prof.collector import collect
 from xsai_prof import reports as profile
 from xsai_prof import adapter as kda
 
@@ -95,6 +95,14 @@ class CollectTests(unittest.TestCase):
     def invoke(self, resume=False):
         with patch.object(collect, 'run_stage', side_effect=self.execute):
             return collect.collect(self.config, self.output, resume, kda)
+
+    def test_system_pages_and_resume(self):
+        with patch.object(collect, 'run_stage', side_effect=self.execute):
+            first = collect.collect(self.config, self.output, False, kda, system=True)
+            resumed = collect.collect(self.config, self.output, True, kda, system=True)
+        self.assertEqual(first['html'], resumed['html'])
+        self.assertIn('href="./report-operator.html"', Path(first['html']).read_text())
+        self.assertIn('href="./report-system.html"', (self.output/'report-operator.html').read_text())
 
     def test_frozen_source_full_pipeline_report_and_noop_resume(self):
         original = profile.digest(Path(self.config['harness']) / 'kernel.c')

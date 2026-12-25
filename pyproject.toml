@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "xsai-prof"
 dynamic = ["version"]
-description = "Performance profiling and analysis toolkit for XSAI."
+description = "Offline system and operator analysis with verified XSAI RTL collection."
 license = {text = "MulanPSL-2.0"}
 readme = "README.md"
 requires-python = ">=3.10"
@@ -29,10 +29,10 @@ build_py = "development.tools.package_build.BuildProfiler"
 version = {attr = "xsai_prof.version.__version__"}
 
 [tool.setuptools.package-data]
-"xsai_prof.analysis" = ["sustained_rates.json", "summary_rules.json"]
-"xsai_prof.collection" = ["guest/*.h"]
-"xsai_prof.ui" = ["*.html", "*.js", "*.css", "logo.png"]
+"xsai_prof.analysis.operator" = ["sustained_rates.json", "summary_rules.json"]
+"xsai_prof.collector" = ["guest/*.h"]
+"xsai_prof.ui" = ["common/*", "operator/*", "system/*"]
 
 [project.urls]
-Repository = "https://github.com/LeleCheung/XSAI-Prof"
-Documentation = "https://github.com/LeleCheung/XSAI-Prof/tree/main/docs"
+Repository = "https://github.com/OurCompArchGroup/xsai-prof"
+Documentation = "https://github.com/OurCompArchGroup/xsai-prof/tree/main/docs"

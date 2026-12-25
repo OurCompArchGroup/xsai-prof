@@ -39,13 +39,21 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert abs(extent - min(100, abs(percent))) < 0.006, (extent, percent)
             assert 'to left' in fill and align == 'right', (fill, align)
 
+        def check_labels():
+            labels = page.locator('header,nav,h1,h2,h3,summary,button,option,dt,th,[title]').evaluate_all(
+                "nodes => nodes.flatMap(node => [node.textContent, node.title || ''])")
+            for label in [page.title(), *labels]:
+                assert not any(mark in label for mark in ('\u00b7', '\u2022', '\u22c5')), label
+
+        check_labels()
+
         def visit(name):
-            if name in ('timeline','ranges','calls'):
+            if name in ('ranges','calls'):
                 page.locator('#tab-context').click()
             else:page.locator('#tab-'+name).click()
             assert page.locator('#'+name).is_visible()
 
-        assert page.locator('#nav button').all_text_contents()==['Summary','Details','Source','Context','Comments','Raw','Session']
+        assert page.locator('#nav button').all_text_contents()==['Summary','Details','Timeline','Source','Context','Comments','Raw','Session']
         explorer=page.locator('#project-explorer')
         assert explorer.is_visible()
         explorer.get_by_label('Filter reports').fill('no matches for this capture')
@@ -59,13 +67,13 @@ def verify(analysis, output, baseline=None, incompatible=None):
         assert page.locator('#details').is_visible()
         visit('context')
         assert not page.locator('#subnav').count()
-        assert page.locator('#context #timeline').is_visible()
+        assert not page.locator('#context #timeline').count()
         assert page.locator('#context #calls').is_visible()==bool(data.get('instruction_navigation',{}).get('calls'))
         assert page.locator('#context #ranges').is_visible()==bool(data.get('ranges',{}).get('events'))
         page.evaluate("location.hash='timeline'")
-        page.wait_for_function("location.hash==='#context'")
-        assert page.get_by_role('tab',name='Context').get_attribute('aria-selected')=='true'
-        views=['overview','details','context','source','comparison','comments','raw','session']
+        page.wait_for_function("document.querySelector('#timeline.active') !== null")
+        assert page.get_by_role('tab',name='Timeline').get_attribute('aria-selected')=='true'
+        views=['overview','details','timeline','context','source','comparison','comments','raw','session']
         for name in views:
             visit(name)
             assert not re.search(r'\b[0-9a-f]{40,64}\b|sha-?256',page.locator('body').inner_text(),re.I),name
@@ -267,6 +275,16 @@ def verify(analysis, output, baseline=None, incompatible=None):
         assert page.locator('.pm-sampling').count()==int(bool(groups))
         if groups:
             section = page.locator('#details .pm-sampling')
+            tabs = section.locator('.sample-tabs')
+            if tabs.count():
+                if any(g.get('event_group') for g in groups):
+                    for name in ('Compute','Memory','Pipeline','Cache'):
+                        button=tabs.get_by_text(name,exact=True)
+                        if button.count():
+                            button.click()
+                            assert section.locator('.sample-plots svg').count()
+                            section.screenshot(path=str(output/('pm-'+name.lower()+'.png')))
+                tabs.get_by_text('Custom',exact=True).click()
             group_picker = section.get_by_label('Sample source')
             for index, group in enumerate(groups):
                 if len(groups)>1:group_picker.select_option(index=index)
@@ -464,6 +482,93 @@ def verify(analysis, output, baseline=None, incompatible=None):
         if data.get('timeline',{}).get('component_activity'):
             assert page.locator('#timeline .activity').is_visible()
             chart=page.locator('#timeline .activity')
+            assert not chart.locator('.sample-track, .timeline-hpm').count()
+            hardware=[g for g in data['timeline'].get('sampling',[]) if g.get('event_group')]
+            labels=chart.locator('.activity-name:visible').all_text_contents()
+            assert labels==[
+                'Instruction Throughput','Frontend Stalls','Backend Stalls',
+                'Vector Instructions','AMU Activity','Matrix Compute','Tile Loader 0',
+                'Tile Loader 1','Accumulator Load','Accumulator Store',
+                'Load / Store Requests','Matrix Read / Write Requests',
+                'L1 Data Cache','L2 Cache','Load','Compute','Store'],labels
+            headings=chart.locator('.track-section:visible,.native-cute .cycle-viewport strong:visible').all_text_contents()
+            assert headings==['CPU Pipeline','Vector Unit (RVV)','Matrix Unit (AMU)',
+                              'Memory Subsystem','CUTE Instruction Trace'], headings
+            (output/'tracks.json').write_text(json.dumps(labels,indent=2))
+            for empty in chart.locator('.empty-track').all():
+                line=empty.locator('..')
+                assert '—' in line.text_content() and line.get_attribute('title')
+            if not data.get('cute_dependencies',{}).get('nodes'):
+                assert chart.locator('.empty-trace .empty-track').count()==3
+            checks.append('Fixed hardware layout across workloads, including idle units')
+            if hardware:
+                group=chart.locator('summary.metric-line').filter(has_text=re.compile('^(Load / Store|Matrix Read / Write) Requests'))
+                if group.count():
+                    graph=group.first.locator('svg')
+                    group.first.locator('.activity-name').click()
+                    group.first.locator('..').locator('.activity-children .metric-line').first.wait_for(state='visible',timeout=3000)
+                    group.first.locator('.activity-name').click()
+                    graph.click()
+                    assert chart.locator('.metric-tip.pinned tbody tr').count()>=2
+                    assert chart.locator('.metric-cursor').is_visible()
+                    chart.get_by_title('Unpin').click()
+                    picker=chart.get_by_label('Timeline view')
+                    picker.select_option('Execution')
+                    assert not graph.is_visible()
+                    picker.select_option('Metrics')
+                    assert graph.is_visible()
+                    picker.select_option('Overview')
+                    checks.append('Timeline groups, shared cursor, pinned sample values and view selection')
+                visit('details')
+                section.locator('.sample-tabs').get_by_text('Custom',exact=True).click()
+                selected=section.get_by_label('Sample metric',exact=True)
+                if 'All HPM' in group_picker.locator('option:checked').inner_text():
+                    assert selected.locator('option').count()==sum(len(g['series']) for g in hardware)
+                else:
+                    group_picker.select_option(index=groups.index(hardware[0]))
+                query=section.get_by_label('Find sample event')
+                query.fill('no event matches')
+                assert not section.locator('figure').count()
+                event=selected_event=hardware[0]['series'][0]['name']
+                if any(m['name']=='amu_mem_wr_req' for g in hardware for m in g['series']):
+                    event='Matrix Memory Write Requests'
+                    selected_event='amu_mem_wr_req'
+                query.fill(event)
+                assert selected_event in section.locator('figcaption').first.inner_text()
+                query.fill(selected_event)
+                sample_group,metric=next((g,m) for g in hardware for m in g['series'] if m['name']==selected_event)
+                index=next((i for i,n in enumerate(metric['counts']) if n),0)
+                cursor=section.get_by_label('Sample interval',exact=True)
+                cursor.fill(str(index))
+                cursor.dispatch_event('input')
+                begin,end=sample_group['begin'][index],sample_group['end'][index]
+                value=metric['counts'][index]
+                detail=section.locator('.sample-counts').text_content().replace(',','')
+                assert f'[{begin} {end})' in detail and f'{selected_event}: {value} / {end-begin}' in detail,detail
+                section.get_by_text('Add to Timeline',exact=True).first.click()
+                visit('timeline')
+                track=chart.locator('.sample-track')
+                assert track.count()==1 and track.locator('rect').count()
+                if selected_event=='amu_mem_wr_req':
+                    visit('details')
+                    section.locator('.sample-tabs').get_by_text('Memory',exact=True).click()
+                    same=section.locator('figure').filter(has_text=selected_event)
+                    assert same.get_by_text('Remove from Timeline',exact=True).count()==1
+                    visit('timeline')
+                    assert track.count()==1
+                assert selected_event in track.locator('.activity-name').get_attribute('title')
+                title=track.locator('rect title').nth(index).text_content()
+                assert f'({begin}–{end})' in title and title.startswith(f'{value:,} '),title
+                checks.append('Details and Timeline agree on the recorded sample numerator and interval')
+                check_cycle_view(chart.locator('.cycle-viewport').first)
+                chart.screenshot(path=str(output/'hpm-timeline.png'))
+                if selected_event=='amu_mem_wr_req':
+                    expected=next(sum(m['counts']) for g in hardware for m in g['series'] if m['name']==selected_event)
+                    assert f'{expected:,} requests' in track.inner_text()
+                track.hover()
+                track.get_by_role('button').click()
+                assert not track.count()
+                checks.append('PM presets, event search, shared timeline zoom and removable tracks')
             for toolbar in chart.locator('.cycle-viewport').all():
                 check_cycle_view(toolbar)
             windows=data['timeline']['component_activity']['windows']
@@ -487,6 +592,10 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert marker.count()==int(gap is not None)
             if gap:
                 start,end=gap
+                picker=chart.get_by_label('Timeline view')
+                if picker.count():
+                    assert not marker.is_visible()
+                    picker.select_option('Execution')
                 assert f'{end-start:,} {unit}' in marker.inner_text()
                 bars=marker.locator('rect')
                 assert bars.count()==3 and bars.nth(1).locator('title').text_content()==f'Longest CUTE task gap ({start}–{end})'
@@ -498,6 +607,7 @@ def verify(analysis, output, baseline=None, incompatible=None):
                 region.screenshot(path=str(output/'cute-task-gap.png'))
                 if viewport.get_by_text('Fit range',exact=True).is_enabled():
                     viewport.get_by_text('Fit range',exact=True).click()
+                if picker.count():picker.select_option('Overview')
             if len(windows)>1 and windows[1]['functions']:
                 chart.get_by_role('button',name=windows[1]['label'],exact=False).click()
                 function=windows[1]['functions'][0]
@@ -546,15 +656,55 @@ def verify(analysis, output, baseline=None, incompatible=None):
             checks.append('Missing AME events produce no fabricated timeline intervals')
         visit('timeline')
         if hardware:
+            combo=panel.get_by_role('combobox',name='Filter hardware events')
+            assert combo.get_attribute('placeholder')=='All events'
+            combo.click()
+            choices=panel.get_by_role('option')
+            assert choices.first.inner_text()==f'All events ({len(hardware):,})'
+            if len(hardware)==15 and all(e['domain']=='cute' for e in hardware):
+                assert choices.count()==7
+                before=page.locator('#timeline .activity .cycle-viewport output').all_text_contents()
+                for name,n in [('Load',9),('Compute',3),('Store',3),('CUTELoadEvent/1',3),
+                               ('CUTELoadEvent/2',3),('CUTELoadEvent/4',3)]:
+                    combo.click()
+                    options=choices.filter(has_text=re.compile(re.escape(name)+r' \('+str(n)+r'\)$'))
+                    options.click()
+                    matches=[e for e in hardware if e['track']==name or e['name']=='CUTE'+name+'Event']
+                    assert page.locator('#timeline-graph rect').count()==len(matches)==n
+                    check_event_legends()
+                    assert f'{n} of {n} matching' in panel.inner_text()
+                    first,last=min(e['begin'] for e in matches),max(e['end'] for e in matches)
+                    assert f'{first:,}–{last:,} CUTE cycles' in panel.inner_text()
+                    assert page.locator('#timeline .activity .cycle-viewport output').all_text_contents()==before
+                panel.get_by_text('Clear',exact=True).click()
+                panel.get_by_role('button',name='Zoom in',exact=True).click()
+                zoom=panel.locator('output').inner_text()
+                combo.fill('cuteloadevent/2')
+                combo.press('ArrowDown')
+                combo.press('Enter')
+                assert combo.input_value().endswith('CUTELoadEvent/2')
+                assert panel.locator('output').inner_text()==zoom
+                panel.get_by_text('Clear',exact=True).click()
+                panel.get_by_role('button',name='Fit range').click()
+                combo.click()
+                panel.screenshot(path=str(output/'event-picker.png'))
+                page.set_viewport_size({'width':390,'height':844})
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                panel.screenshot(path=str(output/'picker-mobile.png'))
+                page.set_viewport_size({'width':1440,'height':1000})
+                combo.press('Escape')
+                checks.append('All 15 CUTE events, per-type and lane counts, clocks, legends, keyboard and zoom')
             page.locator('#timeline-filter').fill('not-a-recorded-event-08')
+            assert panel.locator('#event-options').inner_text()=='No matching events.'
             assert page.locator('#timeline-graph rect').count()==0
             page.locator('#timeline-filter').fill('')
             assert page.locator('#timeline-graph rect').count()>0
         else:
             assert not page.locator('#timeline-filter').is_visible()
+            assert not panel.locator('[role=option]').count()
         if data.get('ranges',{}).get('events'):
             visit('ranges');page.locator('#ranges button').first.click()
-            assert page.locator('#context.active #timeline-scope tbody td').count()==2
+            assert page.locator('#timeline.active #timeline-scope tbody td').count()==2
         checks.append('Timeline filtering, reset and recorded range navigation work')
         calls=data.get('instruction_navigation',{}).get('calls',[])
         if calls:
@@ -562,9 +712,11 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert page.locator('#guest-calls tbody tr').count()==len(calls)
             stack=page.locator('#selected-call')
             page.locator('#guest-calls tbody tr').first.get_by_role('button').click()
-            assert stack.is_visible() and page.locator('#timeline').is_visible()
+            assert stack.is_visible() and not page.locator('#timeline').is_visible()
             if len(calls)>1 and 'end' in calls[1]:
                 page.locator('#guest-calls tbody tr').nth(1).get_by_role('button').click()
+                assert calls[1]['callee'] in page.locator('#execution-context').inner_text()
+                stack.get_by_text('View in Timeline').click()
                 if data['timeline'].get('component_activity',{}).get('windows'):
                     assert page.locator('#timeline .activity-name',has_text='Selected interval').is_visible()
                 bounds=page.locator('#timeline-scope tbody td').all_text_contents()
@@ -577,6 +729,7 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert page.locator('#source-instructions tr[aria-current=true] td').first.inner_text()==call['call_pc']
             if 'end' in call:
                 visit('calls')
+                stack.get_by_text('View in Timeline').click()
                 assert page.locator('#timeline').is_visible()
                 assert call['caller']+' → '+call['callee'] in page.locator('#timeline').inner_text()
                 check_event_legends()
@@ -641,7 +794,7 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert 'Related constraints' in page.locator('#cute-detail').inner_text()
             link=page.locator('#cute-detail button').first
             if link.count():
-                target=link.inner_text().split(' · ')[0].split(' ')[1]
+                target=link.inner_text().split()[1]
                 link.click()
                 assert target in page.locator('#cute-detail h3').first.inner_text()
             activity=data['cute_dependencies'].get('activity')
@@ -803,6 +956,76 @@ def verify(analysis, output, baseline=None, incompatible=None):
             assert page.evaluate('document.documentElement.scrollWidth<=window.innerWidth+1'),name
         page.locator('#tab-overview').click()
         page.screenshot(path=str(output/'mobile.png'),full_page=True)
+        page.goto((analysis/'index.html').as_uri())
+        assert not page.locator('#tab-system').count()
+        peer=page.locator('header .peer')
+        if (analysis/'system.html').exists() or list(analysis.glob('*-system.html')):
+            assert peer.count()==1
+        if peer.count():
+            page.set_viewport_size({'width':1440,'height':1000})
+            peer.click()
+            page.wait_for_selector('#timeline.active')
+            check_labels()
+            assert page.locator('#nav button').all_text_contents()==['Timeline','Statistics','Call Tree','Events','Session']
+            assert not page.locator('#kernel-performance').count()
+            page.screenshot(path=str(output/'system.png'))
+            for name in ('statistics','tree','events','session','timeline'):
+                visit(name)
+                page.screenshot(path=str(output/('system-'+name+'.png')))
+            page.set_viewport_size({'width':390,'height':844})
+            for name in ('statistics','tree','events','session','timeline'):
+                visit(name)
+                assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),name
+            page.screenshot(path=str(output/'system-mobile.png'))
+            page.set_viewport_size({'width':1440,'height':1000})
+            if calls:
+                assert page.locator('#tree details').count()==len(calls)
+                assert page.locator('#tree details details').count()==sum(c.get('parent') is not None for c in calls)
+                assert page.locator('#statistics tbody tr').count()==sum(len(l['functions']) for l in page.evaluate('system.lanes'))
+                zoom=page.locator('#timeline .cycle-viewport').first
+                if zoom.count() and zoom.get_by_text('Zoom in').is_enabled():
+                    original=zoom.locator('output').inner_text()
+                    zoom.get_by_text('Zoom in').click()
+                    assert zoom.locator('output').inner_text()!=original
+                    zoom.get_by_text('Fit range').click()
+                    assert zoom.locator('output').inner_text()==original
+                visit('events')
+                page.locator('#filter').fill('no_matching_call')
+                assert page.locator('#matches').inner_text()=='0 events'
+                page.locator('#filter').fill('')
+                visit('timeline')
+                for i,call in enumerate(calls):
+                    page.locator('#timeline tbody tr').nth(i).get_by_role('link',name='Context').click()
+                    page.wait_for_selector('#context.active')
+                    assert page.locator('#guest-calls tbody tr').nth(i).get_attribute('aria-current')=='true'
+                    page.reload()
+                    assert page.locator('#guest-calls tbody tr').nth(i).get_attribute('aria-current')=='true'
+                    page.locator('header .peer').click()
+                    page.wait_for_selector('#timeline.active')
+                    assert page.locator('#timeline tbody tr').nth(i).get_attribute('aria-current')=='true'
+                    if call.get('end') is not None:
+                        page.locator('#timeline tbody tr').nth(i).get_by_role('link',name='Timeline').click()
+                        page.wait_for_selector('#timeline.active #timeline-scope tbody td')
+                        values=page.locator('#timeline-scope tbody td').all_text_contents()
+                        assert list(map(int,values))==[call['begin'],call['end']]
+                        page.reload()
+                        values=page.locator('#timeline-scope tbody td').all_text_contents()
+                        assert list(map(int,values))==[call['begin'],call['end']]
+                        page.locator('header .peer').click()
+                        page.wait_for_selector('#timeline.active')
+                        assert page.locator('#timeline tbody tr').nth(i).get_attribute('aria-current')=='true'
+                for origin,selector in [('tree','summary'),('events','tbody tr')]:
+                    visit(origin)
+                    page.locator('#'+origin).get_by_role('link',name='Context').last.click()
+                    page.wait_for_selector('#context.active')
+                    page.reload()
+                    page.locator('header .peer').click()
+                    page.wait_for_selector('#'+origin+'.active')
+                    assert page.locator('#'+origin+' '+selector).nth(len(calls)-1).get_attribute('aria-current')=='true'
+                checks.append('Reload and return preserve the selected call across Timeline, Call Tree and Events')
+            page.locator('header .peer').click()
+            page.wait_for_selector('#overview.active')
+            checks.append('Separate System pages, event search and exact Operator call links work offline')
         assert not errors,errors
         assert not [url for url in requests if url.startswith(('http:','https:'))],requests
         checks.append('Mobile layout fits; no browser JavaScript errors or external network dependencies')

@@ -3,7 +3,8 @@
 ## View reports and try the CLI
 
 Each measured example in `examples/` has two files. Extract the ZIP
-and open its HTML in a browser, or query the matching `.xsai-rep` with the
+and keep both HTML files together. Open `<name>.html` for Operator or
+`<name>-system.html` for System, or query the matching `.xsai-rep` with the
 CLI. From the checkout on Linux with Python 3.10 or later, try the RVV capture:
 
 ```sh

@@ -17,6 +17,7 @@ class BuildProfiler(build_py):
         assets = Path(self.build_lib) / 'xsai_prof/resources'
         for directory, names in (
             ('workloads/gemm', ('workload.json', 'README.md', 'main.c', 'kernel.c', 'Makefile', 'build.py')),
+            ('workloads/vector-add-relu', ('workload.json', 'README.md', 'build.py', 'Makefile', 'main.c', 'kernel.c')),
             ('workloads/vector-add', ('workload.json', 'README.md', 'build.py', 'Makefile', 'main.c', 'kernel.c')),
             ('platforms', ('xsai-single-core-rtl.json', 'README.md')),
         ):

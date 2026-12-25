@@ -51,13 +51,18 @@ def build(output):
     with zipfile.ZipFile(wheel) as archive:
         members = {name: hashlib.sha256(archive.read(name)).hexdigest()
                    for name in archive.namelist() if not name.endswith('/')}
-        required = ['xsai_prof/cli.py', 'xsai_prof/native_report.py', 'xsai_prof/collection/configuration.py', 'xsai_prof/analysis/ame_memory.py',
-                    'xsai_prof/analysis/activity.py', 'xsai_prof/ui/activity.css', 'xsai_prof/ui/activity.js',
-                    'xsai_prof/ui/report.js', 'xsai_prof/ui/tables.css', 'xsai_prof/ui/sampling.js', 'xsai_prof/analysis/sampling.py',
-                    'xsai_prof/analysis/rtl/pm_clock.py',
-                    'xsai_prof/analysis/roi.py', 'xsai_prof/resources/docs/quickstart.md',
-                    'xsai_prof/collection/workload.py', 'xsai_prof/collection/rtl.py',
-                    'xsai_prof/collection/guest/xsai_prof.h',
+        required = ['xsai_prof/common/events.py', 'xsai_prof/common/metrics.py',
+                    'xsai_prof/analysis/system/reader.py',
+                    'xsai_prof/analysis/system/summary.py', 'xsai_prof/cli/__main__.py',
+                    'xsai_prof/ui/system/calls.js', 'xsai_prof/ui/operator/events.js',
+                    'xsai_prof/storage/trace.py', 'xsai_prof/collector/rtl/wave.py',
+                    'xsai_prof/cli/__init__.py', 'xsai_prof/storage/native_report.py', 'xsai_prof/collector/configuration.py', 'xsai_prof/analysis/operator/ame_memory.py',
+                    'xsai_prof/analysis/operator/activity.py', 'xsai_prof/ui/operator/activity.css', 'xsai_prof/ui/operator/activity.js',
+                    'xsai_prof/ui/operator/report.js', 'xsai_prof/ui/common/theme.css', 'xsai_prof/ui/common/viewport.js', 'xsai_prof/ui/common/viewport.css', 'xsai_prof/ui/common/tables.css', 'xsai_prof/ui/operator/sampling.js', 'xsai_prof/analysis/operator/sampling.py',
+                    'xsai_prof/analysis/operator/rtl/pm_clock.py',
+                    'xsai_prof/analysis/operator/roi.py', 'xsai_prof/resources/docs/quickstart.md',
+                    'xsai_prof/collector/workload.py', 'xsai_prof/collector/rtl/__init__.py',
+                    'xsai_prof/collector/guest/xsai_prof.h',
                     'xsai_prof/resources/platforms/xsai-single-core-rtl.json',
                     'xsai_prof/resources/workloads/vector-add/workload.json',
                     'xsai_prof/resources/workloads/gemm/workload.json',
@@ -67,8 +72,9 @@ def build(output):
                     'xsai_prof/resources/workloads/gemm/Makefile',
                     'xsai_prof/resources/docs/reference/workloads.md',
                     'xsai_prof/resources/docs/README.md',
-                    'xsai_prof/ui/workbench.html', 'xsai_prof/ui/elements.js', 'xsai_prof/ui/cute.js',
-                    'xsai_prof/ui/cute.css', 'xsai_prof/commands/cute.py']
+                    'xsai_prof/ui/operator/workbench.html', 'xsai_prof/ui/system/workbench.html',
+                    'xsai_prof/ui/system/style.css', 'xsai_prof/resources/workloads/vector-add-relu/workload.json', 'xsai_prof/ui/common/elements.js', 'xsai_prof/ui/operator/cute.js',
+                    'xsai_prof/ui/operator/cute.css', 'xsai_prof/cli/cute.py']
         license_files = [name for name in members
                          if name.endswith(('.dist-info/LICENSE', '.dist-info/licenses/LICENSE'))]
         if len(license_files) != 1 or members[license_files[0]] != digest(ROOT / 'LICENSE'):

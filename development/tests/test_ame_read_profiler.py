@@ -4,8 +4,8 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
-from xsai_prof.analysis import memory
-from xsai_prof.analysis.ame_memory import with_read_returns
+from xsai_prof.analysis.operator import memory
+from xsai_prof.analysis.operator.ame_memory import with_read_returns
 
 
 def request(ident, stamp, source=1, opcode=4):

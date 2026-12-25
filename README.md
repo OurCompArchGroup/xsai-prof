@@ -1,23 +1,40 @@
 # XSAI-Prof
 
-[English](README.md) | [简体中文](README_zh.md)
+[English](README.md) | [Simplified Chinese](README_zh.md)
 
-Performance profiling and analysis toolkit for XSAI. Profile workloads on XSAI RTL, inspect CPU, RVV, CUTE and memory activity in an offline browser report, or export metrics as JSON or CSV. Development version **0.9.0a1** (alpha 1). [Changelog](CHANGELOG.md)
+Performance profiling and analysis toolkit for XSAI. Profile workloads on XSAI RTL, inspect CPU, RVV, CUTE, memory and HPM activity in an offline browser report, or export metrics as JSON or CSV. Development version **0.9.0a1** (alpha 1). [Changelog](CHANGELOG.md)
 
 ## Open a measured report
 
-Both examples were captured on a single-core XSAI `DefaultMatrixConfig` build. [Platform coverage](docs/reference/platforms.md)
+All three examples were captured on a single-core XSAI `DefaultMatrixConfig` build. [Platform coverage](docs/reference/platforms.md)
 
-Choose the HTML ZIP to view a report in a browser. Extract the ZIP and open
-the HTML file. Choose the SQLite report to query the same capture with
+Choose the HTML ZIP to view a report in a browser. Extract both files into the same directory. Open `<name>.html` for **Operator** or
+`<name>-system.html` for **System**. Each page links to the other. Choose the SQLite report to query the same capture with
 `xsai-prof view` or generate a fresh browser export with `xsai-prof open`.
 
 | Workload | Browser (HTML ZIP) | CLI (.xsai-rep) | Where to look |
 | --- | --- | --- | --- |
-| GEMM | [115.4 KB](examples/gemm/gemm.zip) | [23.0 MB](examples/gemm/gemm.xsai-rep) | Select the writeback finding to inspect the recorded CUTE task and its dependencies. |
-| Vector add (RVV) | [118.9 KB](examples/vector-add/vector-add.zip) | [17.2 MB](examples/vector-add/vector-add.xsai-rep) | Select the vector loop finding to inspect its vector-length configuration in Source. |
+| GEMM | [165.6 KB](examples/gemm/gemm.zip) | [3.9 MB](examples/gemm/gemm.xsai-rep) | Open Timeline → Matrix Read / Write Requests to compare matrix reads and writes. |
+| Vector add (RVV) | [164.1 KB](examples/vector-add/vector-add.zip) | [2.5 MB](examples/vector-add/vector-add.xsai-rep) | Compare CPU Pipeline and Vector Unit (RVV) in Timeline. |
+| Vector add + ReLU | [183.2 KB](examples/vector-add-relu/vector-add-relu.zip) | [2.5 MB](examples/vector-add-relu/vector-add-relu.xsai-rep) | Open System → Call Tree to inspect both pipeline calls and their vector_add and relu children. |
 
 Summary shows the timed function, cycles and simulated time. On calibrated RTL it also shows compute and memory throughput as percentages of each pipeline’s throughput in a calibration benchmark.
+
+## Inspect a program or an operator
+
+From the checkout, start with a measured System report. This command requires no simulator.
+
+```sh
+bin/xsai-prof sys view examples/vector-add-relu/vector-add-relu.xsai-rep -o calls.html
+```
+
+By default, `sys` traces guest calls in the program’s measured region and `op` measures operator performance. Open `calls.html` for System and keep `calls-operator.html` beside it. In System, select a call and follow **Context** or **Timeline** into Operator. In Vector add + ReLU, Summary measures the full pipeline at 490 cycles per invocation. Child intervals come from the separate trace run.
+
+In the vector add example, the two calls overlap by one cycle. **Union** counts that cycle once, giving 590 cycles. Selecting a call leaves the workload measurements in Summary unchanged.
+
+**Details → PM Sampling** exports counters and adds tracks to Timeline. **Timeline → Hardware events** filters individual tasks and memory events by type or recorded track.
+
+All three examples retain all micro-ops of retired instruction sequence numbers. The default collection policy keeps the full trace. [System and operator commands](docs/reference/cli.md#system-and-operator-profiling)
 
 ## Run your first workload
 
@@ -42,6 +59,8 @@ For a separately stored receipt, add `--rtl-config /path/to/rtl-config.json` to 
 
 ```sh
 xsai-prof doctor --workload vector-add
+xsai-prof op vector-add --backend rtl --implementation rvv --dry-run -o operator-run
+xsai-prof sys gemm --backend rtl --trace-policy committed --dry-run -o system-run
 xsai-prof collect --workload vector-add --diagnostics trace -o run
 xsai-prof view run/report.xsai-rep --metrics cycles_per_call --format json
 xsai-prof open run/report.xsai-rep --no-browser -o rvv-add.zip
@@ -55,12 +74,16 @@ an uncompressed page.
 
 ## Run your own workload
 
-Select the bundled `gemm` and `vector-add` workloads by name. To run your own program from its existing checkout, pass the directory containing its `workload.json`.
+Select the bundled `gemm`, `vector-add` and `vector-add-relu` workloads by name. To run your own program from its existing checkout, pass the directory containing its `workload.json`.
 
 ```sh
 xsai-prof collect --workload /path/to/my-kernel --diagnostics trace -o my-run
 ```
 
-You can also pass the descriptor file directly. For a new workload, specify the build command, inputs, outputs and measurement scope in the descriptor, and have the program emit correctness and measurement events. [Vector add example](workloads/vector-add/workload.json) · [Workload guide](docs/reference/workloads.md)
+You can also pass the descriptor file directly. For a new workload, specify the build command, inputs, outputs and measurement scope in the descriptor, and have the program emit correctness and measurement events. [Vector add example](workloads/vector-add/workload.json) | [Workload guide](docs/reference/workloads.md)
 
-[User documentation](docs/README.md) · [Contributing](CONTRIBUTING.md) · [MulanPSL-2.0](LICENSE)
+## Development
+
+Under `src/xsai_prof/`, `common/events.py` and `common/metrics.py` define shared events and metrics. Program and operator analysis live in `analysis/system/` and `analysis/operator/`. See [source organization](CONTRIBUTING.md#source-organization) and [commit messages](CONTRIBUTING.md#commit-messages).
+
+[User documentation](docs/README.md) | [Contributing](CONTRIBUTING.md) | [MulanPSL-2.0](LICENSE)
